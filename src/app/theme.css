@@ -1,0 +1,58 @@
+/* Natural palette: forest, sage, stone and wheat */
+:root {
+  --background:#f2f4ef; --surface:#fdfefb; --surface-secondary:#e8ede4; --surface-tertiary:#dfe6da; --fill:#e4eadf;
+  --text-primary:#1e2a22; --text-secondary:#566459; --text-tertiary:#7f8b81; --separator:#dce2d6;
+  --accent:#2f5d46; --accent-hover:#234a37; --accent-soft:#e1ebe1; --wheat:#c59a45;
+  --shadow-soft:0 1px 2px rgb(30 50 35/.06); --shadow-medium:0 14px 36px rgb(30 50 35/.10);
+  --foreground:var(--text-primary); --muted:var(--text-secondary); --border:var(--separator);
+}
+html[data-theme="dark"] {
+  --background:#121713; --surface:#1a211c; --surface-secondary:#232c25; --surface-tertiary:#2b362e; --fill:#283229;
+  --text-primary:#edf1e9; --text-secondary:#a9b6aa; --text-tertiary:#7f8d81; --separator:#2e3a31;
+  --accent:#9cc5a4; --accent-hover:#b5d6bb; --accent-soft:#243529; --wheat:#dcb66a;
+}
+.font-serif { font-family:var(--font-instrument-serif, Georgia), serif, serif; }
+.header-actions { display:flex; gap:8px; }
+.header-actions a.theme-toggle { display:grid; place-items:center; }
+.header-actions a.theme-toggle svg { width:20px; height:20px; transition:transform .35s; }
+.header-actions a.theme-toggle:hover svg { transform:rotate(60deg); }
+
+/* Interactions */
+:where(a,button,select,input,textarea) { transition:background-color .18s, border-color .18s, color .18s, transform .12s, box-shadow .18s; }
+:where(button:not(:disabled)):active, .primary-button:active { transform:scale(.97); }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.study-reading-item:hover, .journey-stats dl > div:hover { border-color:var(--accent); box-shadow:var(--shadow-medium); }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+
+/* Dashboard stats */
+.journey-stats { margin:0 0 28px; }
+.journey-stats dl { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:0 0 12px; }
+.journey-stats dl > div { background:var(--surface); border:1px solid var(--separator); border-radius:14px; padding:18px; }
+.journey-stats dl > div:first-child { background:#2f5d46; color:#f4f8f1; }
+.journey-stats dt, .journey-stats small { display:block; font-size:13px; opacity:.8; }
+.journey-stats dd { margin:6px 0 2px; font:400 46px/1 var(--font-instrument-serif, Georgia), serif, serif; }
+.year-map { display:grid; grid-template-columns:repeat(auto-fill,minmax(9px,1fr)); gap:3px; padding:16px; background:var(--surface); border:1px solid var(--separator); border-radius:14px; }
+.year-map i { aspect-ratio:1; border-radius:2px; background:var(--fill); }
+.year-map i.done { background:var(--wheat); }
+@media (max-width:700px) { .journey-stats dl { grid-template-columns:1fr 1fr; } }
+
+/* Previously unstyled study and reader states */
+.study-reading-list, .study-connection-list { display:grid; gap:10px; margin:16px 0; }
+.study-reading-item, .study-connection-item { display:flex; gap:16px; padding:16px; border:1px solid var(--separator); border-radius:12px; background:var(--surface); }
+.study-reading-number { flex:0 0 36px; height:36px; display:grid; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.study-reading-details { display:grid; gap:4px; }
+.study-reading-action { color:var(--accent); font-weight:600; }
+.study-reading-complete .study-reading-number { background:var(--accent); color:var(--surface); }
+.study-overview-panel, .study-connections, .study-prayer, .study-assigned-readings { padding:24px; margin-bottom:16px; background:var(--surface); border:1px solid var(--separator); border-radius:16px; }
+.reader-empty-state, .reader-scripture-placeholder, .reader-next-action { padding:32px; margin:24px 0; border:1px dashed var(--separator); border-radius:16px; background:var(--surface); }
+
+/* Profile card wraps on phones */
+body :has(> .profile-account-status) { display:flex; flex-wrap:wrap; }
+body .profile-overview-copy { flex:1 1 180px; min-width:180px; }
+body .profile-account-status { margin-left:0; }
+
+/* Sign-in pages match the app */
+body .auth-layout { background:var(--background); color:var(--text-primary); }
+body .auth-card { background:var(--surface); border-color:var(--separator); }
+body .auth-submit, body .auth-brand-mark { background:#2f5d46; color:#fff; }
+body .auth-eyebrow, body .auth-link { color:var(--accent); }

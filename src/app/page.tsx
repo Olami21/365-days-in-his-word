@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import JourneyStats from "@/components/journey-stats";
 import AppShell from "@/components/app-shell";
 
 import {
@@ -102,7 +103,7 @@ function formatDay(dayNumber: number) {
 
 function getPassageSummary(day: DailyReading) {
   return day.readings
-    .map((reading) => `${reading.bookName} ${reading.reference}`)
+    .map((reading) => reading.reference)
     .join(" · ");
 }
 
@@ -317,6 +318,8 @@ export default function Home() {
             </span>
           </div>
         </section>
+
+        <JourneyStats progress={progress} />
 
         {/* CURRENT READING */}
 

@@ -11,7 +11,7 @@ function normalizeAnswer(value: string) {
   return value
     .trim()
     .toLowerCase()
-    .replace(/[.,!?;:'"]/g, "")
+    .replace(/[.,!?;:'"‘’“”]/g, "")
     .replace(/\s+/g, " ");
 }
 
@@ -59,7 +59,6 @@ export async function GET(request: NextRequest) {
     passageId: question.passageId,
     question: question.question,
     ...(question.type === "multiple-choice" ? { options: question.options } : {}),
-    explanation: question.explanation,
   }));
 
   return NextResponse.json({ questions: publicQuestions }, {
@@ -198,7 +197,7 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({
-    results: results.map(({ questionId, correct, displayAnswer }) => ({ questionId, correct, ...(displayAnswer ? { displayAnswer } : {}) })),
+    results: results.map(({ questionId, correct, explanation, displayAnswer }) => ({ questionId, correct, explanation, ...(displayAnswer ? { displayAnswer } : {}) })),
     score,
     total: questions.length,
     passed,

@@ -10,7 +10,7 @@ export default function AuthLayout({
     <main className="auth-layout">
       <div className="auth-layout-inner">
         <a href="/" className="auth-brand">
-          <span className="auth-brand-mark">W</span>
+          <span className="auth-brand-mark">365</span>
 
           <span>
             <strong>365 Days in His Word</strong>

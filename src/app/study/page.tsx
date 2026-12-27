@@ -1137,7 +1137,7 @@ export default function StudyPage() {
                   </p>
 
                   <Link
-                    href={`/read?book=${encodeURIComponent(getBookId(selectedBook))}&chapter=${chapter}`}
+                    href={`/explore?book=${encodeURIComponent(getBookId(selectedBook))}&chapter=${chapter}`}
                     className="study-primary-button"
                   >
                     Go to Bible reading

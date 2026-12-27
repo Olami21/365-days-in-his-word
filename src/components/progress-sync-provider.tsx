@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
 
@@ -26,6 +27,15 @@ import {
   saveCloudProgress,
 } from "@/lib/daily-progress-sync";
 
+const AUTH_ROUTES = [
+  "/login",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+  "/auth",
+  "/callback",
+];
+
 type ProgressSyncProviderProps = {
   children: ReactNode;
 };
@@ -34,6 +44,10 @@ export default function ProgressSyncProvider({
   children,
 }: ProgressSyncProviderProps) {
   const supabase = useMemo(() => createClient(), []);
+  const pathname = usePathname();
+  const isAuthRoute = AUTH_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
 
   const initialisationPromise = useRef<Promise<void> | null>(null);
 
@@ -137,8 +151,8 @@ export default function ProgressSyncProvider({
   }, [supabase]);
 
   useEffect(() => {
-    void initialise();
-  }, [initialise]);
+    if (!isAuthRoute) void initialise();
+  }, [initialise, isAuthRoute]);
 
   useEffect(() => {
     if (!isReady || !userId || legacyProgress) {
@@ -211,6 +225,10 @@ export default function ProgressSyncProvider({
       setIsMigrating(false);
     }
   };
+
+  if (isAuthRoute) {
+    return <>{children}</>;
+  }
 
   if (errorMessage && !isReady) {
     return (

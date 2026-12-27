@@ -55,7 +55,7 @@ export const ASSESSMENT_QUESTIONS: Record<
       passageId: "genesis",
       question:
         "In whose image did God create humanity?",
-      acceptedAnswers: ["his image", "the image of god", "god's image"],
+      acceptedAnswers: ["his image", "his own image", "in his image", "in his own image", "god", "god's image", "god's own image", "in god's image", "the image of god", "in the image of god"],
       displayAnswer: "His image",
       explanation:
         "Humanity was created in God's image, establishing human dignity and responsibility.",

@@ -157,6 +157,18 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleSignOut() {
+    setErrorMessage("");
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setErrorMessage("We couldn't sign you out. Please try again.");
+      return;
+    }
+
+    window.location.assign("/login");
+  }
+
   function handleCancelEdit() {
     setDisplayName(profile?.display_name ?? "");
     setIsEditing(false);
@@ -229,6 +241,14 @@ export default function ProfilePage() {
                 <span className="profile-status-dot" />
                 Active account
               </div>
+
+              <button
+                type="button"
+                className="profile-secondary-button"
+                onClick={() => void handleSignOut()}
+              >
+                Sign out
+              </button>
             </section>
 
             <div className="profile-content-grid">

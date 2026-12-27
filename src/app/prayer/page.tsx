@@ -1,11 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import AppShell from "@/components/app-shell";
 
 type Prayer = {
-  id: number;
+  id: string;
   title: string;
   category: string;
   content: string;
@@ -14,71 +15,97 @@ type Prayer = {
   reflection?: string;
 };
 
-const initialPrayers: Prayer[] = [
-  {
-    id: 1,
-    title: "Growing in understanding",
-    category: "Spiritual growth",
-    content:
-      "Lord, help me understand Your Word beyond what I read. Give me wisdom, patience and a heart that is willing to learn.",
-    date: "December 18, 2026",
-    answered: false,
-  },
-  {
-    id: 2,
-    title: "Direction for the future",
-    category: "Guidance",
-    content:
-      "Father, guide my decisions and help me recognise the direction You would have me take. Give me clarity without anxiety.",
-    date: "December 17, 2026",
-    answered: false,
-  },
-  {
-    id: 3,
-    title: "Family and loved ones",
-    category: "Family",
-    content:
-      "Lord, keep my family in Your care. Give us health, peace and the grace to love one another well.",
-    date: "December 15, 2026",
-    answered: true,
-    reflection:
-      "I am grateful for the peace and strength we experienced during a difficult period.",
-  },
-];
+type PrayerRow = {
+  id: string;
+  title: string;
+  category: string;
+  content: string;
+  answered: boolean;
+  reflection: string | null;
+  created_at: string;
+};
+
+const COLUMNS =
+  "id, title, category, content, answered, reflection, created_at";
+
+function formatDate(value: Date) {
+  return value.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function toPrayer(row: PrayerRow): Prayer {
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    content: row.content,
+    date: formatDate(new Date(row.created_at)),
+    answered: row.answered,
+    reflection: row.reflection ?? undefined,
+  };
+}
 
 export default function PrayerPage() {
   const [activeTab, setActiveTab] = useState<
     "today" | "my-prayers" | "answered"
   >("today");
 
-  const [prayers, setPrayers] = useState(initialPrayers);
+  const [prayers, setPrayers] = useState<Prayer[]>([]);
   const [showComposer, setShowComposer] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Personal");
   const [content, setContent] = useState("");
-  const [activePrayer, setActivePrayer] = useState<number | null>(null);
+  const [activePrayer, setActivePrayer] = useState<string | null>(null);
   const [reflection, setReflection] = useState("");
+
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadPrayers() {
+      const { data, error } = await createClient()
+        .from("prayers")
+        .select(COLUMNS)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        setError("We couldn't load your prayers. Please refresh.");
+        return;
+      }
+
+      setPrayers((data as PrayerRow[]).map(toPrayer));
+    }
+
+    void loadPrayers();
+  }, []);
 
   const pendingPrayers = prayers.filter((prayer) => !prayer.answered);
   const answeredPrayers = prayers.filter((prayer) => prayer.answered);
 
-  function savePrayer() {
-    if (!title.trim() || !content.trim()) return;
+  async function savePrayer() {
+    if (!title.trim() || !content.trim() || saving) return;
 
-    const newPrayer: Prayer = {
-      id: Date.now(),
-      title: title.trim(),
-      category,
-      content: content.trim(),
-      date: new Date().toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }),
-      answered: false,
-    };
+    setSaving(true);
+    setError("");
 
-    setPrayers((current) => [newPrayer, ...current]);
+    // user_id is filled in by the database.
+    const { data, error } = await createClient()
+      .from("prayers")
+      .insert({ title: title.trim(), category, content: content.trim() })
+      .select(COLUMNS)
+      .single();
+
+    setSaving(false);
+
+    if (error) {
+      setError("We couldn't save your prayer. Please try again.");
+      return;
+    }
+
+    setPrayers((current) => [toPrayer(data as PrayerRow), ...current]);
     setTitle("");
     setContent("");
     setCategory("Personal");
@@ -86,28 +113,45 @@ export default function PrayerPage() {
     setActiveTab("my-prayers");
   }
 
-  function markAnswered(id: number) {
+  async function updatePrayer(
+    id: string,
+    changes: { answered?: boolean; reflection?: string }
+  ) {
+    setError("");
+
+    const { data, error } = await createClient()
+      .from("prayers")
+      .update(changes)
+      .eq("id", id)
+      .select(COLUMNS)
+      .single();
+
+    if (error) {
+      setError("We couldn't save that change. Please try again.");
+      return false;
+    }
+
     setPrayers((current) =>
       current.map((prayer) =>
-        prayer.id === id
-          ? { ...prayer, answered: true }
-          : prayer
+        prayer.id === id ? toPrayer(data as PrayerRow) : prayer
       )
     );
-    setActivePrayer(id);
-    setActiveTab("answered");
+    return true;
   }
 
-  function saveReflection(id: number) {
-    setPrayers((current) =>
-      current.map((prayer) =>
-        prayer.id === id
-          ? { ...prayer, reflection: reflection.trim() }
-          : prayer
-      )
-    );
-    setActivePrayer(null);
-    setReflection("");
+  async function markAnswered(id: string) {
+    if (await updatePrayer(id, { answered: true })) {
+      setActivePrayer(id);
+      setReflection("");
+      setActiveTab("answered");
+    }
+  }
+
+  async function saveReflection(id: string) {
+    if (await updatePrayer(id, { reflection: reflection.trim() })) {
+      setActivePrayer(null);
+      setReflection("");
+    }
   }
 
   return (
@@ -125,8 +169,13 @@ export default function PrayerPage() {
 
           <div className="prayer-date">
             <span>TODAY</span>
-            <strong>Friday, December 18</strong>
-            <small>Day 01 of your reading plan</small>
+            <strong>
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </strong>
           </div>
         </section>
 
@@ -152,6 +201,8 @@ export default function PrayerPage() {
             <span>{answeredPrayers.length}</span>
           </button>
         </nav>
+
+        {error && <p role="alert">{error}</p>}
 
         {activeTab === "today" && (
           <section className="prayer-today">
@@ -308,7 +359,7 @@ export default function PrayerPage() {
                   <button
                     className="prayer-primary-button"
                     onClick={savePrayer}
-                    disabled={!title.trim() || !content.trim()}
+                    disabled={saving || !title.trim() || !content.trim()}
                   >
                     Save prayer
                   </button>

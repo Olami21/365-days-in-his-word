@@ -26,10 +26,10 @@ type AssessmentQuestion = {
   passageId: string;
   question: string;
   options?: string[];
-  explanation: string;
 };
 
 type AssessmentFeedback = {
+  explanation?: string;
   correct: boolean;
   displayAnswer?: string;
 };
@@ -253,11 +253,12 @@ export default function AssessmentPage() {
       const results: Record<string, boolean> = {};
       const feedback: Record<string, AssessmentFeedback> = {};
       const assessmentAnswers: AssessmentAnswer[] = payload.results.map(
-        (result: { questionId: string; correct: boolean; displayAnswer?: string }) => {
+        (result: { questionId: string; correct: boolean; explanation?: string; displayAnswer?: string }) => {
           results[result.questionId] = result.correct;
           feedback[result.questionId] = {
             correct: result.correct,
             displayAnswer: result.displayAnswer,
+            explanation: result.explanation,
           };
 
           return {
@@ -351,7 +352,7 @@ export default function AssessmentPage() {
 
             <p className="mt-4 max-w-xl text-sm leading-7 text-[var(--muted)]">
               Complete all {activeDay.readings.length} Scripture passages
-              assigned to Day {String(activeDay.dayNumber).padStart(2, "0")}
+              assigned to Day {String(activeDay.dayNumber).padStart(2, "0")}{" "}
               before beginning the assessment. The questions are designed
               to help you reflect on what you have read.
             </p>
@@ -599,7 +600,7 @@ export default function AssessmentPage() {
                     </div>
 
                     <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-                      {question.explanation}
+                      {assessmentFeedback[question.id]?.explanation}
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -760,7 +761,7 @@ export default function AssessmentPage() {
                     )}
 
                     <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                      {question.explanation}
+                      {assessmentFeedback[question.id]?.explanation}
                     </p>
                   </div>
                 )}

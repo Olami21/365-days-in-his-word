@@ -2,6 +2,8 @@
 import type { Metadata } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import "./theme.css";
+import ProgressSyncProvider from "@/components/progress-sync-provider";
 
 const geist = Geist({
   variable: "--font-geist",
@@ -32,9 +34,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${geist.variable} ${instrumentSerif.variable}`}>
-        {children}
+        <ProgressSyncProvider>{children}</ProgressSyncProvider>
       </body>
     </html>
   );
