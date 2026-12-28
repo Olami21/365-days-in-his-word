@@ -56,3 +56,15 @@ body .auth-layout { background:var(--background); color:var(--text-primary); }
 body .auth-card { background:var(--surface); border-color:var(--separator); }
 body .auth-submit, body .auth-brand-mark { background:#2f5d46; color:#fff; }
 body .auth-eyebrow, body .auth-link { color:var(--accent); }
+
+/* Journal */
+.journal { max-width:720px; margin:0 auto; padding:32px 20px 110px; }
+.journal h1 { font:400 44px/1.1 var(--font-instrument-serif, Georgia), serif; }
+.journal-tabs { display:flex; gap:8px; margin:16px 0; }
+.journal button { padding:10px 14px; border:1px solid var(--separator); border-radius:10px; background:var(--surface); color:var(--text-primary); }
+.journal button[aria-pressed="true"], .journal .journal-save { background:var(--accent); color:var(--surface); }
+.journal button:disabled { opacity:.45; }
+.journal-card { display:grid; gap:12px; justify-items:start; padding:20px; margin-bottom:14px; background:var(--surface); border:1px solid var(--separator); border-radius:14px; }
+.journal-card label { display:grid; gap:6px; width:100%; }
+.journal-card textarea { width:100%; padding:10px; border:1px solid var(--separator); border-radius:10px; background:var(--background); color:var(--text-primary); }
+.settings-soon { padding:10px 14px; border-radius:10px; background:var(--accent-soft); }

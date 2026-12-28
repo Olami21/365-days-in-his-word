@@ -6,6 +6,8 @@ const PROTECTED_ROUTES = [
   "/",
   "/read",
   "/explore",
+  "/partner",
+  "/journal",
   "/study",
   "/prayer",
   "/profile",

@@ -239,6 +239,13 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            {["reminders", "privacy"].includes(activeSection) && (
+              <p className="settings-soon">
+                Coming soon. These choices are saved on this device but don’t
+                do anything yet.
+              </p>
+            )}
+
             {activeSection === "appearance" && (
               <div className="settings-group">
                 <div className="settings-group-heading">
