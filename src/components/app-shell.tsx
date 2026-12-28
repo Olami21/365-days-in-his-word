@@ -2,6 +2,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import PartnerAlerts from "@/components/partner-alerts";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -295,12 +296,7 @@ export default function AppShell({
                 <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h4" />
               </svg>
             </Link>
-            <Link href="/partner" className="theme-toggle" aria-label="Partner" title="Partner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                <circle cx="9" cy="8" r="3" />
-                <path d="M3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M17 14a6 6 0 0 1 4 6" />
-              </svg>
-            </Link>
+            <PartnerAlerts />
             <Link href="/settings" className="theme-toggle" aria-label="Settings" title="Settings">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3.2" />

@@ -3,6 +3,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import SendVerse from "@/components/send-verse";
+import { createClient } from "@/lib/supabase/client";
 import AppShell from "@/components/app-shell";
 
 import {
@@ -291,25 +293,30 @@ export default function ReadPage() {
     };
   }, []);
 
-  // Load bookmarks.
+  const [bookmarksLoaded, setBookmarksLoaded] = useState(false);
+
+  // Load bookmarks from the account, moving over any saved in this browser.
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(BOOKMARKS_KEY);
+    async function loadBookmarks() {
+      const { data, error } = await createClient()
+        .from("user_bookmarks")
+        .select("items")
+        .maybeSingle();
+      // Leave saving off if loading failed, so nothing is overwritten.
+      if (error) return;
 
-      if (!saved) return;
-
-      const parsed: unknown = JSON.parse(saved);
-
-      if (Array.isArray(parsed)) {
-        setBookmarks(
-          parsed.filter(
-            (item): item is string => typeof item === "string"
-          )
-        );
+      let local: string[] = [];
+      try {
+        local = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) ?? "[]");
+      } catch {
+        // Ignore unreadable saved data.
       }
-    } catch {
-      setBookmarks([]);
+      localStorage.removeItem(BOOKMARKS_KEY);
+      setBookmarks([...new Set<string>([...(data?.items ?? []), ...local])]);
+      setBookmarksLoaded(true);
     }
+
+    void loadBookmarks();
   }, []);
 
   // Restore progress and select the correct active day.
@@ -572,15 +579,14 @@ export default function ReadPage() {
 
   // Save bookmarks.
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        BOOKMARKS_KEY,
-        JSON.stringify(bookmarks)
-      );
-    } catch {
-      console.error("Unable to save reader bookmarks.");
-    }
-  }, [bookmarks]);
+    if (!bookmarksLoaded) return;
+    void createClient()
+      .from("user_bookmarks")
+      .upsert({ items: bookmarks })
+      .then(({ error }) => {
+        if (error) console.error("Unable to save reader bookmarks.");
+      });
+  }, [bookmarks, bookmarksLoaded]);
 
   function saveReaderPreference(
     updates: Partial<ReaderPreferences>
@@ -1171,6 +1177,14 @@ export default function ReadPage() {
                     {passage.bookName} {selectedVerse.chapter}:
                     {selectedVerse.verse}
                   </strong>
+                  <SendVerse
+                    key={`${selectedVerse.chapter}:${selectedVerse.verse}:${translation}`}
+                    book={passage.bookName}
+                    chapter={selectedVerse.chapter}
+                    verse={selectedVerse.verse}
+                    translation={translation}
+                    text={selectedVerseData.text}
+                  />
                 </div>
 
                 <div className="reader-verse-actions">

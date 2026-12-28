@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import PartnerChat from "@/components/partner-chat";
 import AppShell from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/client";
 
@@ -63,7 +64,7 @@ export default function PartnerPage() {
         {loaded && !partner && (
           <>
             <div className="journal-card">
-              <p>Your partner sees your name, completed days and shared questions. Your journal and prayers stay private.</p>
+              <p>Your partner sees your name, reading stats, shared prayers, questions and chat messages. Your journal stays private.</p>
               <button type="button" className="journal-save" onClick={() => void createInvite()}>
                 Get my invite code
               </button>
@@ -87,19 +88,7 @@ export default function PartnerPage() {
 
         {partner && (
           <>
-            <div className="journal-card">
-              <h2>{partner.name}</h2>
-              <p>{partner.days_completed} of 365 days completed</p>
-              <button type="button" onClick={() => void load()}>Check for updates</button>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (await act(createClient().rpc("leave_partner"), "We couldn't end the partnership.")) setCode("");
-                }}
-              >
-                End partnership and delete shared questions
-              </button>
-            </div>
+            <PartnerChat userId={userId} name={partner.name}>
             <div className="journal-card">
               <label>
                 Ask a question
@@ -139,6 +128,19 @@ export default function PartnerPage() {
                 )}
               </article>
             ))}
+            </PartnerChat>
+            <details className="partner-manage">
+              <summary>Manage partnership</summary>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm("End the partnership? Your chat and shared questions will be deleted.")) return;
+                  if (await act(createClient().rpc("leave_partner"), "We couldn't end the partnership.")) setCode("");
+                }}
+              >
+                End partnership and delete chat and questions
+              </button>
+            </details>
           </>
         )}
       </div>

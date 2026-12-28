@@ -68,3 +68,42 @@ body .auth-eyebrow, body .auth-link { color:var(--accent); }
 .journal-card label { display:grid; gap:6px; width:100%; }
 .journal-card textarea { width:100%; padding:10px; border:1px solid var(--separator); border-radius:10px; background:var(--background); color:var(--text-primary); }
 .settings-soon { padding:10px 14px; border-radius:10px; background:var(--accent-soft); }
+
+/* Chat */
+.partner-link { position:relative; }
+.partner-link b { position:absolute; top:-4px; right:-4px; min-width:18px; padding:0 4px; border-radius:9px; background:#b5473a; color:#fff; font-size:11px; line-height:18px; }
+.chat-list { display:flex; flex-direction:column; gap:8px; width:100%; max-height:420px; overflow-y:auto; }
+.bubble { align-self:flex-start; max-width:80%; padding:10px 14px; border-radius:18px 18px 18px 4px; background:var(--fill); overflow-wrap:anywhere; }
+.bubble.mine { align-self:flex-end; border-radius:18px 18px 4px 18px; background:var(--accent); color:var(--surface); }
+.bubble small { display:block; margin-top:4px; font-size:11px; opacity:.7; }
+.chat-send { display:flex; gap:8px; width:100%; }
+.chat-send input { flex:1; min-width:0; padding:10px 16px; border:1px solid var(--separator); border-radius:20px; background:var(--background); color:var(--text-primary); }
+.prayer-share { font-size:12px; color:var(--accent); margin-bottom:8px; }
+
+/* Messenger layout */
+.journal-tabs { flex-wrap:wrap; }
+.journal .chat { display:flex; flex-direction:column; height:min(640px, calc(100dvh - 260px)); min-height:380px; overflow:hidden; background:var(--surface); border:1px solid var(--separator); border-radius:18px; box-shadow:var(--shadow-medium); }
+.chat-head { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--separator); }
+.chat-head strong { flex:1; }
+.chat-avatar { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--accent); color:var(--surface); font-weight:700; }
+.chat .chat-list { flex:1; max-height:none; padding:14px; gap:4px; }
+.chat-row { display:flex; flex-direction:column; }
+.chat-day, .chat-empty, .chat-notice { align-self:center; margin:8px 0; font-size:12px; color:var(--text-tertiary); }
+.journal .chat .bubble { border:0; text-align:left; white-space:pre-wrap; background:var(--fill); border-radius:18px 18px 18px 4px; }
+.journal .chat .bubble.mine { background:var(--accent); color:var(--surface); border-radius:18px 18px 4px 18px; }
+.journal .chat .bubble-share { align-self:flex-start; margin:4px 0; padding:4px 10px; font-size:12px; }
+.journal .chat .bubble-share.mine { align-self:flex-end; }
+.chat .chat-send { padding:10px; border-top:1px solid var(--separator); align-items:flex-end; }
+.chat .chat-send textarea { flex:1; min-width:0; max-height:110px; resize:none; field-sizing:content; padding:10px 16px; border:1px solid var(--separator); border-radius:20px; background:var(--background); color:var(--text-primary); }
+.partner-manage { margin-top:20px; color:var(--text-secondary); }
+.partner-manage button { margin-top:10px; }
+@media (max-width:700px) { .journal .chat { height:calc(100dvh - 300px); } }
+@media (max-width:700px) {
+  .journal .journal-tabs { flex-wrap:nowrap; gap:6px; }
+  .journal .journal-tabs button { padding:8px 10px; font-size:13px; }
+  .journal .chat { height:calc(100dvh - 350px); min-height:300px; }
+  .journal h1 { font-size:34px; }
+}
+.send-verse { margin:8px 0; padding:8px 14px; border:1px solid var(--accent); border-radius:20px; background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.chat-row a.bubble-share { align-self:flex-start; margin:2px 4px; font-size:12px; color:var(--accent); }
+.chat-row a.bubble-share.mine { align-self:flex-end; }

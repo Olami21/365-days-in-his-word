@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import SendVerse from "@/components/send-verse";
 import AppShell from "@/components/app-shell";
 import {
   getBibleBook,
@@ -69,6 +70,7 @@ export default function ExplorePage() {
     return () => controller.abort();
   }, [selection, translation, key]);
 
+  const [picked, setPicked] = useState("");
   const book = selection ? getBibleBook(selection.bookId) : undefined;
   const loading = result?.key !== key;
 
@@ -121,10 +123,15 @@ export default function ExplorePage() {
           ) : (
             <div className="reader-verses">
               {result?.verses.map((verse) => (
-                <p key={verse.number} className="reader-verse">
-                  <span className="reader-verse-number">{verse.number}</span>
-                  <span className="reader-verse-text">{verse.text}</span>
-                </p>
+                <div key={verse.number}>
+                  <button type="button" className="reader-verse" onClick={() => setPicked(`${key}:${verse.number}`)}>
+                    <span className="reader-verse-number">{verse.number}</span>
+                    <span className="reader-verse-text">{verse.text}</span>
+                  </button>
+                  {picked === `${key}:${verse.number}` && book && selection && (
+                    <SendVerse book={book.name} chapter={selection.chapter} verse={verse.number} translation={translation} text={verse.text} />
+                  )}
+                </div>
               ))}
             </div>
           )}

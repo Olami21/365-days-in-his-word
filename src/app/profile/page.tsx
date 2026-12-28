@@ -159,6 +159,9 @@ export default function ProfilePage() {
 
   async function handleSignOut() {
     setErrorMessage("");
+    // Stop this device receiving this account's notifications.
+    const worker = await navigator.serviceWorker?.getRegistration();
+    await (await worker?.pushManager.getSubscription())?.unsubscribe();
     const { error } = await supabase.auth.signOut();
 
     if (error) {

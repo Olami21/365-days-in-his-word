@@ -12,6 +12,7 @@ type Prayer = {
   content: string;
   date: string;
   answered: boolean;
+  shared?: boolean;
   reflection?: string;
 };
 
@@ -22,11 +23,12 @@ type PrayerRow = {
   content: string;
   answered: boolean;
   reflection: string | null;
+  shared: boolean;
   created_at: string;
 };
 
 const COLUMNS =
-  "id, title, category, content, answered, reflection, created_at";
+  "id, title, category, content, answered, reflection, shared, created_at";
 
 function formatDate(value: Date) {
   return value.toLocaleDateString("en-US", {
@@ -45,6 +47,7 @@ function toPrayer(row: PrayerRow): Prayer {
     date: formatDate(new Date(row.created_at)),
     answered: row.answered,
     reflection: row.reflection ?? undefined,
+    shared: row.shared,
   };
 }
 
@@ -66,9 +69,12 @@ export default function PrayerPage() {
 
   useEffect(() => {
     async function loadPrayers() {
-      const { data, error } = await createClient()
+      const supabase = createClient();
+      const { data: auth } = await supabase.auth.getUser();
+      const { data, error } = await supabase
         .from("prayers")
         .select(COLUMNS)
+        .eq("user_id", auth.user?.id ?? "")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -115,7 +121,7 @@ export default function PrayerPage() {
 
   async function updatePrayer(
     id: string,
-    changes: { answered?: boolean; reflection?: string }
+    changes: { answered?: boolean; reflection?: string; shared?: boolean }
   ) {
     setError("");
 
@@ -269,7 +275,7 @@ export default function PrayerPage() {
                 <h3>What would you like to bring before God today?</h3>
                 <p>
                   Write down a thought, concern, thanksgiving or request.
-                  This space is private.
+                  Your partner can see new prayers unless you make them private.
                 </p>
               </div>
               <button
@@ -345,7 +351,7 @@ export default function PrayerPage() {
                     rows={5}
                     value={content}
                     onChange={(event) => setContent(event.target.value)}
-                    placeholder="Write freely. This is your private space."
+                    placeholder="Write freely. You can make this private after saving."
                   />
                 </label>
 
@@ -377,6 +383,9 @@ export default function PrayerPage() {
               <div className="prayer-entry-list">
                 {pendingPrayers.map((prayer) => (
                   <article className="prayer-entry" key={prayer.id}>
+                    <button type="button" className="prayer-share" onClick={() => void updatePrayer(prayer.id, { shared: !prayer.shared })}>
+                      {prayer.shared ? "Shared with partner · Make private" : "Private · Share with partner"}
+                    </button>
                     <div className="prayer-entry-top">
                       <span>{prayer.category}</span>
                       <time>{prayer.date}</time>
@@ -422,6 +431,9 @@ export default function PrayerPage() {
               <div className="prayer-entry-list">
                 {answeredPrayers.map((prayer) => (
                   <article className="prayer-entry answered" key={prayer.id}>
+                    <button type="button" className="prayer-share" onClick={() => void updatePrayer(prayer.id, { shared: !prayer.shared })}>
+                      {prayer.shared ? "Shared with partner · Make private" : "Private · Share with partner"}
+                    </button>
                     <div className="prayer-entry-top">
                       <span>ANSWERED · {prayer.category}</span>
                       <time>{prayer.date}</time>

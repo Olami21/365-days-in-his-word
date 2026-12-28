@@ -182,6 +182,29 @@ export default function StudyPage() {
 
   const [progressLoaded, setProgressLoaded] = useState(false);
 
+  const [patternsLoaded, setPatternsLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("his-word-patterns") ?? "null");
+      if (stored) {
+        setSavedPatterns(stored.saved);
+        setSelectedPattern(stored.selected);
+      }
+    } catch {
+      // Ignore unreadable saved data.
+    }
+    setPatternsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!patternsLoaded) return;
+    localStorage.setItem(
+      "his-word-patterns",
+      JSON.stringify({ saved: savedPatterns, selected: selectedPattern })
+    );
+  }, [patternsLoaded, savedPatterns, selectedPattern]);
+
   useEffect(() => {
     function syncProgress() {
       setProgress(readDailyProgress());
@@ -262,29 +285,6 @@ export default function StudyPage() {
   const selectedPatternDetails = patterns.find(
     (pattern) => pattern.id === selectedPattern
   );
-
-  const [patternsLoaded, setPatternsLoaded] = useState(false);
-
-  useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("his-word-patterns") ?? "null");
-      if (stored) {
-        setSavedPatterns(stored.saved);
-        setSelectedPattern(stored.selected);
-      }
-    } catch {
-      // Ignore unreadable saved data.
-    }
-    setPatternsLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!patternsLoaded) return;
-    localStorage.setItem(
-      "his-word-patterns",
-      JSON.stringify({ saved: savedPatterns, selected: selectedPattern })
-    );
-  }, [patternsLoaded, savedPatterns, selectedPattern]);
 
   const customPatternDetails = savedPatterns.find(
     (pattern) => pattern.id === selectedPattern

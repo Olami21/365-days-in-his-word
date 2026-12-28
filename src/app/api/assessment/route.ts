@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { notifyPartner } from "@/lib/push";
 import { getReadingDay } from "@/lib/reading-plan";
 import { getAssessmentQuestions } from "@/lib/assessment-questions";
 
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
   const admin = getAdminClient();
   const { data: readingProgress, error: readingError } = await admin
     .from("reading_progress")
-    .select("completed_passage_ids")
+    .select("completed_passage_ids, assessment_completed_at")
     .eq("user_id", user.id)
     .eq("day_id", payload.dayId)
     .maybeSingle();
@@ -194,6 +195,10 @@ export async function POST(request: NextRequest) {
       console.error("Assessment completion progress update failed:", progressUpdateError);
       return NextResponse.json({ error: "Your result was saved, but completion status could not be updated. Please refresh." }, { status: 500 });
     }
+  }
+
+  if (passed && !readingProgress?.assessment_completed_at) {
+    await notifyPartner(await createClient(), "Your partner finished a day’s study 🎉");
   }
 
   return NextResponse.json({
