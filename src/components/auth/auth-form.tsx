@@ -46,7 +46,15 @@ function getSafeNextPath() {
   const next = new URLSearchParams(window.location.search).get("next");
 
   if (next && next.startsWith("/") && !next.startsWith("//")) {
-    return next;
+    try {
+      const destination = new URL(next, window.location.origin);
+
+      if (destination.origin === window.location.origin) {
+        return `${destination.pathname}${destination.search}${destination.hash}`;
+      }
+    } catch {
+      return "/";
+    }
   }
 
   return "/";
@@ -99,7 +107,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
               display_name: displayName.trim(),
             },
             emailRedirectTo:
-              `${window.location.origin}/auth/callback?next=/`,
+              `${window.location.origin}/callback?next=/`,
           },
         });
 
@@ -132,9 +140,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
           );
         }
 
-        const destination = getSafeNextPath();
-
-        window.location.assign(destination);
+        window.location.assign(getSafeNextPath());
         return;
       }
 
@@ -142,7 +148,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         const { error } =
           await supabase.auth.resetPasswordForEmail(email.trim(), {
             redirectTo:
-              `${window.location.origin}/auth/callback?next=/reset-password`,
+              `${window.location.origin}/callback?next=/reset-password`,
           });
 
         if (error) throw error;

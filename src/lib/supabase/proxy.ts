@@ -2,6 +2,25 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const PROTECTED_ROUTES = [
+  "/",
+  "/read",
+  "/study",
+  "/prayer",
+  "/profile",
+  "/assessment",
+  "/settings",
+  "/reset-password",
+];
+
+function isProtectedRoute(pathname: string) {
+  return PROTECTED_ROUTES.some((route) =>
+    route === "/"
+      ? pathname === "/"
+      : pathname === route || pathname.startsWith(`${route}/`)
+  );
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -15,6 +34,7 @@ export async function updateSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
+
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value);
@@ -32,32 +52,16 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Safely retrieve authentication claims.
+  const { data, error } = await supabase.auth.getClaims();
 
-  const isAuthenticated = !error && Boolean(user);
+  // Supabase may return null data when the session is unavailable.
+  const claims = data?.claims ?? null;
 
+  const isAuthenticated = !error && Boolean(claims);
   const pathname = request.nextUrl.pathname;
 
-  const protectedRoutes = [
-    "/",
-    "/read",
-    "/study",
-    "/prayer",
-    "/profile",
-    "/assessment",
-    "/reset-password",
-  ];
-
-  const isProtectedRoute = protectedRoutes.some((route) =>
-    route === "/"
-      ? pathname === "/"
-      : pathname === route || pathname.startsWith(`${route}/`)
-  );
-
-  if (!isAuthenticated && isProtectedRoute) {
+  if (!isAuthenticated && isProtectedRoute(pathname)) {
     const redirectUrl = request.nextUrl.clone();
 
     redirectUrl.pathname = "/login";
@@ -70,8 +74,24 @@ export async function updateSession(request: NextRequest) {
 
     const response = NextResponse.redirect(redirectUrl);
 
+    // Preserve refreshed authentication cookies.
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       response.cookies.set(cookie);
+    });
+
+    // Preserve relevant cache headers.
+    const headersToCopy = [
+      "cache-control",
+      "expires",
+      "pragma",
+    ];
+
+    headersToCopy.forEach((header) => {
+      const value = supabaseResponse.headers.get(header);
+
+      if (value) {
+        response.headers.set(header, value);
+      }
     });
 
     return response;

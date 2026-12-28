@@ -15,15 +15,65 @@ import {
   type DailyProgress,
 } from "@/lib/daily-progress";
 
-import { getAssessmentQuestions } from "@/lib/assessment-questions";
 import type { DailyReading } from "@/lib/reading-plan";
 
-function normalizeAnswer(value: string) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[.,!?;:'"]/g, "")
-    .replace(/\s+/g, " ");
+type CloudAttemptStatus = "idle" | "saving" | "saved" | "failed";
+
+type AssessmentQuestion = {
+  id: string;
+  type: "multiple-choice" | "fill";
+  passage: string;
+  passageId: string;
+  question: string;
+  options?: string[];
+  explanation: string;
+};
+
+type AssessmentFeedback = {
+  correct: boolean;
+  displayAnswer?: string;
+};
+
+function CloudAttemptNotice({
+  status,
+  error,
+}: {
+  status: CloudAttemptStatus;
+  error: string;
+}) {
+  if (status === "idle") return null;
+
+  return (
+    <div
+      className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
+      role="status"
+      aria-live="polite"
+    >
+      {status === "saving" && (
+        <p className="text-sm text-[var(--muted)]">
+          Saving your assessment attempt to your account...
+        </p>
+      )}
+
+      {status === "saved" && (
+        <p className="text-sm text-[var(--muted)]">
+          Your assessment attempt has been saved to your account.
+        </p>
+      )}
+
+      {status === "failed" && (
+        <div>
+          <p className="text-sm font-medium text-[var(--foreground)]">
+            Your attempt could not be saved to your account.
+          </p>
+
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {error}
+          </p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function AssessmentPage() {
@@ -39,11 +89,17 @@ export default function AssessmentPage() {
 
   const [revisitedPassages, setRevisitedPassages] = useState<string[]>([]);
   const [progressLoaded, setProgressLoaded] = useState(false);
+  const [questions, setQuestions] = useState<AssessmentQuestion[]>([]);
+  const [questionsLoading, setQuestionsLoading] = useState(false);
+  const [questionsError, setQuestionsError] = useState("");
+  const [assessmentFeedback, setAssessmentFeedback] = useState<Record<string, AssessmentFeedback>>({});
 
-  const questions = useMemo(
-    () => (activeDay ? getAssessmentQuestions(activeDay.id) : []),
-    [activeDay]
-  );
+  const [savingCloudAttempt, setSavingCloudAttempt] = useState(false);
+
+  const [cloudAttemptStatus, setCloudAttemptStatus] =
+    useState<CloudAttemptStatus>("idle");
+
+  const [cloudAttemptError, setCloudAttemptError] = useState("");
 
   const dayProgress = useMemo(() => {
     if (!progress || !activeDay) return null;
@@ -111,6 +167,45 @@ export default function AssessmentPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!activeDay?.id) {
+      setQuestions([]);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadQuestions() {
+      setQuestionsLoading(true);
+      setQuestionsError("");
+      setQuestions([]);
+
+      try {
+        const response = await fetch(
+          `/api/assessment?dayId=${encodeURIComponent(activeDay!.id)}`,
+          { signal: controller.signal, cache: "no-store" }
+        );
+        const payload = await response.json();
+
+        if (!response.ok) {
+          throw new Error(payload.error || "Unable to load assessment questions.");
+        }
+
+        setQuestions(Array.isArray(payload.questions) ? payload.questions : []);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setQuestionsError(
+          error instanceof Error ? error.message : "Unable to load assessment questions."
+        );
+      } finally {
+        if (!controller.signal.aborted) setQuestionsLoading(false);
+      }
+    }
+
+    void loadQuestions();
+    return () => controller.abort();
+  }, [activeDay?.id]);
+
   function updateAnswer(questionId: string, answer: string) {
     setAnswers((current) => ({
       ...current,
@@ -118,7 +213,7 @@ export default function AssessmentPage() {
     }));
   }
 
-  function submitAssessment() {
+  async function submitAssessment() {
     if (
       !progress ||
       !activeDay ||
@@ -126,54 +221,76 @@ export default function AssessmentPage() {
       !readingComplete ||
       answeredCount !== questions.length ||
       questions.length === 0 ||
-      submitted
+      submitted ||
+      savingCloudAttempt
     ) {
       return;
     }
 
-    const results: Record<string, boolean> = {};
+    setSavingCloudAttempt(true);
+    setCloudAttemptStatus("saving");
+    setCloudAttemptError("");
 
-    const assessmentAnswers: AssessmentAnswer[] = questions.map(
-      (question) => {
-        const answer = answers[question.id].trim();
+    try {
+      const response = await fetch("/api/assessment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dayId: activeDay.id,
+          answers: questions.map((question) => ({
+            questionId: question.id,
+            answer: answers[question.id].trim(),
+          })),
+        }),
+      });
 
-        const correct =
-          question.type === "multiple-choice"
-            ? answer === question.correctAnswer
-            : question.acceptedAnswers.some(
-                (acceptedAnswer) =>
-                  normalizeAnswer(acceptedAnswer) ===
-                  normalizeAnswer(answer)
-              );
+      const payload = await response.json();
 
-        results[question.id] = correct;
-
-        return {
-          questionId: question.id,
-          answer,
-          correct,
-        };
+      if (!response.ok) {
+        throw new Error(payload.error || "Your assessment could not be submitted.");
       }
-    );
 
-    const allCorrect = assessmentAnswers.every(
-      (answer) => answer.correct
-    );
+      const results: Record<string, boolean> = {};
+      const feedback: Record<string, AssessmentFeedback> = {};
+      const assessmentAnswers: AssessmentAnswer[] = payload.results.map(
+        (result: { questionId: string; correct: boolean; displayAnswer?: string }) => {
+          results[result.questionId] = result.correct;
+          feedback[result.questionId] = {
+            correct: result.correct,
+            displayAnswer: result.displayAnswer,
+          };
 
-    const updatedProgress = recordAssessmentAttempt(
-      assessmentAnswers,
-      allCorrect,
-      activeDay.id
-    );
+          return {
+            questionId: result.questionId,
+            answer: answers[result.questionId].trim(),
+            correct: result.correct,
+          };
+        }
+      );
 
-    const updatedDay = getDayProgress(
-      updatedProgress,
-      activeDay.id
-    );
+      const allCorrect = payload.passed === true;
+      const updatedProgress = recordAssessmentAttempt(
+        assessmentAnswers,
+        allCorrect,
+        activeDay.id
+      );
 
-    setProgress(updatedProgress);
-    setAttemptResults(results);
-    setSubmitted(true);
+      setProgress(updatedProgress);
+      setAttemptResults(results);
+      setAssessmentFeedback(feedback);
+      setSubmitted(true);
+      setCloudAttemptStatus("saved");
+    } catch (error) {
+      console.error("Assessment submission failed:", error);
+      setCloudAttemptStatus("failed");
+      setCloudAttemptError(
+        error instanceof Error
+          ? error.message
+          : "Your attempt could not be submitted. Please try again."
+      );
+    } finally {
+      setSavingCloudAttempt(false);
+    }
   }
 
   function markPassageRevisited(passageId: string) {
@@ -189,8 +306,11 @@ export default function AssessmentPage() {
 
     setAnswers({});
     setAttemptResults({});
+    setAssessmentFeedback({});
     setRevisitedPassages([]);
     setSubmitted(false);
+    setCloudAttemptStatus("idle");
+    setCloudAttemptError("");
   }
 
   if (!progressLoaded || !activeDay) {
@@ -249,6 +369,30 @@ export default function AssessmentPage() {
     );
   }
 
+  if (questionsLoading) {
+    return (
+      <AppShell active="study">
+        <main className="mx-auto w-full max-w-4xl px-5 py-16 sm:px-8">
+          <p className="text-sm text-[var(--muted)]">Preparing your assessment questions...</p>
+        </main>
+      </AppShell>
+    );
+  }
+
+  if (questionsError) {
+    return (
+      <AppShell active="study">
+        <main className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-10">
+            <h1 className="font-serif text-3xl text-[var(--foreground)]">Assessment unavailable</h1>
+            <p className="mt-4 text-sm leading-7 text-[var(--muted)]">{questionsError}</p>
+            <button type="button" onClick={() => window.location.reload()} className="mt-7 rounded-full bg-[var(--foreground)] px-6 py-3 text-sm font-medium text-[var(--background)]">Try again</button>
+          </div>
+        </main>
+      </AppShell>
+    );
+  }
+
   if (assessmentComplete) {
     return (
       <AppShell active="study">
@@ -271,6 +415,11 @@ export default function AssessmentPage() {
               Day {String(activeDay.dayNumber).padStart(2, "0")}'s
               assessment. Your daily progress has been updated.
             </p>
+
+            <CloudAttemptNotice
+              status={cloudAttemptStatus}
+              error={cloudAttemptError}
+            />
 
             <div className="mt-8 grid grid-cols-2 gap-4">
               <div className="rounded-2xl border border-[var(--border)] p-5">
@@ -316,7 +465,7 @@ export default function AssessmentPage() {
 
             <p className="mt-4 text-sm leading-7 text-[var(--muted)]">
               Questions for this reading day have not been prepared yet.
-              Your reading progress remains محفوظ and unchanged.
+              Your reading progress remains unchanged.
             </p>
 
             <Link
@@ -503,7 +652,7 @@ export default function AssessmentPage() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            submitAssessment();
+            void submitAssessment();
           }}
           className="space-y-6"
         >
@@ -538,7 +687,7 @@ export default function AssessmentPage() {
 
                 {question.type === "multiple-choice" ? (
                   <div className="mt-6 grid gap-3">
-                    {question.options.map((option, optionIndex) => {
+                    {(question.options ?? []).map((option, optionIndex) => {
                       const selected = answers[question.id] === option;
 
                       return (
@@ -606,7 +755,7 @@ export default function AssessmentPage() {
 
                     {isIncorrect && question.type === "fill" && (
                       <p className="mt-2 text-sm text-[var(--muted)]">
-                        Expected answer: {question.displayAnswer}
+                        Expected answer: {assessmentFeedback[question.id]?.displayAnswer ?? "Review the explanation and Scripture passage."}
                       </p>
                     )}
 
@@ -634,15 +783,25 @@ export default function AssessmentPage() {
 
               <button
                 type="submit"
-                disabled={answeredCount !== questions.length}
+                disabled={
+                  answeredCount !== questions.length ||
+                  savingCloudAttempt
+                }
                 className="inline-flex shrink-0 items-center gap-3 rounded-full bg-[var(--foreground)] px-6 py-3 text-sm font-medium text-[var(--background)] transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Submit assessment
+                {savingCloudAttempt ? "Saving..." : "Submit assessment"}
                 <span aria-hidden="true">→</span>
               </button>
             </div>
           )}
         </form>
+
+        {submitted && (
+          <CloudAttemptNotice
+            status={cloudAttemptStatus}
+            error={cloudAttemptError}
+          />
+        )}
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6">
           <Link

@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 365 Days in His Word — Bible data update
 
-## Getting Started
+## Installation
 
-First, run the development server:
+Merge the `public` and `scripts` folders in this archive into the root of your existing Next.js project.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+When Windows asks, allow the folders to merge and replace:
+- `scripts/import-bible-data.mjs`
+
+Do not delete or replace the rest of your project.
+
+## Verify
+
+From the project root, run:
+
+```cmd
+npm.cmd run import:bible
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+This command now validates the supplied local Bible files. It does not download anything.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Then run:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```cmd
+npm.cmd run build
+```
 
-## Learn More
+## Included translations
 
-To learn more about Next.js, take a look at the following resources:
+- KJV — King James Version, 1769 text
+- WEB — World English Bible Updated, eBible.org edition
+- ASV — American Standard Version, 1901
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Each translation contains 66 canonical books, 1,189 chapters, and verse records in the local JSON structure expected by `src/lib/bible/reader.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+ASV source datasets contain a number of intentionally blank verse placeholders reflecting textual differences. Those blank placeholders are omitted; original verse numbers are preserved, so some ASV chapters legitimately have gaps in verse numbering.
 
-## Deploy on Vercel
+## Source and rights notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- KJV and ASV: supplied public-domain JSON files.
+- WEB: supplied eBible.org `engwebu` HTML archive. The archive identifies the World English Bible as public domain.
+- WEB source: https://ebible.org/engwebu/
+- KJV/ASV source archive supplied by the project owner.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The Bible data is stored locally under `public/bible/{KJV,WEB,ASV}/`. No runtime Bible API is required.

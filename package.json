@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "import:bible": "node scripts/import-bible-data.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

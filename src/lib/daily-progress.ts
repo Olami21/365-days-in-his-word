@@ -6,6 +6,19 @@ import {
 } from "@/lib/reading-plan";
 
 export const DAILY_PROGRESS_KEY = "his-word-daily-progress";
+let activeProgressUserId: string | null = null;
+
+export function setActiveProgressUser(userId: string | null) {
+  activeProgressUserId = userId;
+}
+
+export function getDailyProgressStorageKey(userId?: string | null) {
+  const resolvedUserId = userId ?? activeProgressUserId;
+
+  return resolvedUserId
+    ? `${DAILY_PROGRESS_KEY}:${resolvedUserId}`
+    : DAILY_PROGRESS_KEY;
+}
 export const READING_PROGRESS_KEY = "his-word-reading-progress";
 
 export const CURRENT_DAY_ID = "day-001";
@@ -200,7 +213,7 @@ export function readDailyProgress(): DailyProgress {
   }
 
   try {
-    const saved = localStorage.getItem(DAILY_PROGRESS_KEY);
+    const saved = localStorage.getItem(getDailyProgressStorageKey());
 
     if (!saved) return getEmptyProgress();
 
@@ -242,9 +255,9 @@ export function saveDailyProgress(
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(
-        DAILY_PROGRESS_KEY,
-        JSON.stringify(updatedProgress)
-      );
+  getDailyProgressStorageKey(),
+  JSON.stringify(updatedProgress)
+);
 
       window.dispatchEvent(new Event("daily-progress-updated"));
     } catch (error) {

@@ -6,6 +6,12 @@ import Link from "next/link";
 import AppShell from "@/components/app-shell";
 
 import {
+  getBiblePassage,
+  type BibleTranslation,
+  type BibleVerse,
+} from "@/lib/bible/reader";
+
+import {
   CURRENT_DAY_ID,
   READING_PROGRESS_KEY,
   getActiveReadingDay,
@@ -21,18 +27,20 @@ import {
   getReadingDay,
   getNextReadingDay,
   getPreviousReadingDay,
-  type DailyReading,
   type ReadingPassage,
 } from "@/lib/reading-plan";
 
 type ReaderPreferences = {
   fontSize: "small" | "medium" | "large";
-  translation: "KJV" | "WEB" | "ASV";
+  translation: BibleTranslation;
 };
 
-type SampleVerse = {
-  number: number;
-  text: string;
+type StudyReflection = {
+  id: string;
+  question_id: string;
+  answer: string;
+  created_at: string;
+  updated_at: string;
 };
 
 const SETTINGS_KEY = "his-word-settings";
@@ -47,73 +55,6 @@ const fontSizeValues: Record<ReaderPreferences["fontSize"], number> = {
   small: 17,
   medium: 19,
   large: 22,
-};
-
-const SAMPLE_VERSES: Record<string, SampleVerse[]> = {
-  genesis: [
-    {
-      number: 1,
-      text: "In the beginning God created the heaven and the earth.",
-    },
-    {
-      number: 2,
-      text: "And the earth was without form, and void; and darkness was upon the face of the deep. And the Spirit of God moved upon the face of the waters.",
-    },
-    {
-      number: 3,
-      text: "And God said, Let there be light: and there was light.",
-    },
-    {
-      number: 4,
-      text: "And God saw the light, that it was good: and God divided the light from the darkness.",
-    },
-    {
-      number: 5,
-      text: "And God called the light Day, and the darkness he called Night. And the evening and the morning were the first day.",
-    },
-  ],
-
-  psalms: [
-    {
-      number: 1,
-      text: "O LORD our Lord, how excellent is thy name in all the earth! who hast set thy glory above the heavens.",
-    },
-    {
-      number: 2,
-      text: "Out of the mouth of babes and sucklings hast thou ordained strength because of thine enemies, that thou mightest still the enemy and the avenger.",
-    },
-    {
-      number: 3,
-      text: "When I consider thy heavens, the work of thy fingers, the moon and the stars, which thou hast ordained;",
-    },
-    {
-      number: 4,
-      text: "What is man, that thou art mindful of him? and the son of man, that thou visitest him?",
-    },
-  ],
-
-  john: [
-    {
-      number: 1,
-      text: "In the beginning was the Word, and the Word was with God, and the Word was God.",
-    },
-    {
-      number: 2,
-      text: "The same was in the beginning with God.",
-    },
-    {
-      number: 3,
-      text: "All things were made by him; and without him was not any thing made that was made.",
-    },
-    {
-      number: 4,
-      text: "In him was life; and the life was the light of men.",
-    },
-    {
-      number: 5,
-      text: "And the light shineth in darkness; and the darkness comprehended it not.",
-    },
-  ],
 };
 
 function formatDayNumber(dayNumber: number): string {
@@ -137,15 +78,8 @@ function getPassageDescription(passage: ReadingPassage): string {
   );
 }
 
-function getPassageVerses(
-  passage: ReadingPassage,
-  day: DailyReading
-): SampleVerse[] {
-  if (day.dayNumber !== 1) {
-    return [];
-  }
-
-  return SAMPLE_VERSES[passage.id] ?? [];
+function isBibleTranslation(value: unknown): value is BibleTranslation {
+  return value === "KJV" || value === "WEB" || value === "ASV";
 }
 
 function BackIcon() {
@@ -189,16 +123,33 @@ export default function ReadPage() {
   );
 
   const [translation, setTranslation] =
-    useState<ReaderPreferences["translation"]>("KJV");
+    useState<BibleTranslation>("KJV");
 
   const [bookmarks, setBookmarks] = useState<string[]>([]);
-  const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
+
+  const [selectedVerse, setSelectedVerse] = useState<{
+    chapter: number;
+    verse: number;
+  } | null>(null);
+
+  const [passageVerses, setPassageVerses] = useState<BibleVerse[]>([]);
+  const [scriptureLoading, setScriptureLoading] = useState(true);
+  const [scriptureError, setScriptureError] = useState<string | null>(null);
+  const [scriptureRetry, setScriptureRetry] = useState(0);
 
   const [note, setNote] = useState("");
   const [question, setQuestion] = useState("");
 
   const [showNoteEditor, setShowNoteEditor] = useState(false);
   const [showQuestionEditor, setShowQuestionEditor] = useState(false);
+
+  const [reflections, setReflections] = useState<StudyReflection[]>([]);
+  const [reflectionsLoading, setReflectionsLoading] = useState(false);
+  const [reflectionSaving, setReflectionSaving] = useState(false);
+  const [reflectionError, setReflectionError] = useState<string | null>(null);
+  const [reflectionMessage, setReflectionMessage] = useState<string | null>(
+    null
+  );
 
   const [progress, setProgress] = useState<DailyProgress | null>(null);
   const [progressLoaded, setProgressLoaded] = useState(false);
@@ -214,7 +165,6 @@ export default function ReadPage() {
   );
 
   const passages = readingDay?.readings ?? [];
-
   const passage = passages[activePassage];
 
   const dayProgress = progress
@@ -243,10 +193,31 @@ export default function ReadPage() {
     ? getNextReadingDay(readingDay.dayNumber)
     : undefined;
 
-  const passageVerses =
-    readingDay && passage
-      ? getPassageVerses(passage, readingDay)
-      : [];
+  const selectedVerseData = selectedVerse
+    ? passageVerses.find(
+        (verse) =>
+          verse.chapter === selectedVerse.chapter &&
+          verse.number === selectedVerse.verse
+      )
+    : undefined;
+
+  const selectedNoteId =
+    passage && selectedVerse
+      ? `note:${passage.id}:${selectedVerse.chapter}:${selectedVerse.verse}`
+      : null;
+
+  const selectedQuestionId =
+    passage && selectedVerse
+      ? `question:${passage.id}:${selectedVerse.chapter}:${selectedVerse.verse}`
+      : null;
+
+  const savedNote = reflections.find(
+    (item) => item.question_id === selectedNoteId
+  );
+
+  const savedQuestion = reflections.find(
+    (item) => item.question_id === selectedQuestionId
+  );
 
   // Resolve an explicitly requested day or passage from the URL.
   useEffect(() => {
@@ -298,12 +269,10 @@ export default function ReadPage() {
               ? "large"
               : "medium";
 
-        const validTranslation: ReaderPreferences["translation"] =
-          savedTranslation === "WEB"
-            ? "WEB"
-            : savedTranslation === "ASV"
-              ? "ASV"
-              : "KJV";
+        const validTranslation: BibleTranslation =
+          isBibleTranslation(savedTranslation)
+            ? savedTranslation
+            : "KJV";
 
         setFontSize(fontSizeValues[validFontSize]);
         setTranslation(validTranslation);
@@ -350,7 +319,6 @@ export default function ReadPage() {
     function loadProgress() {
       let currentProgress = readDailyProgress();
 
-      // Preserve legacy Day 01 reading progress.
       if (dayId === CURRENT_DAY_ID) {
         const existingDay = getDayProgress(
           currentProgress,
@@ -396,8 +364,6 @@ export default function ReadPage() {
         }
       }
 
-      // An explicitly requested day takes priority.
-      // Otherwise, open the next incomplete authored day.
       const hasExplicitDay = new URLSearchParams(
         window.location.search
       ).has("day");
@@ -425,7 +391,6 @@ export default function ReadPage() {
 
       setProgress(updatedProgress);
 
-      // Automatically move forward only when no day was explicitly chosen.
       const hasExplicitDay = new URLSearchParams(
         window.location.search
       ).has("day");
@@ -469,6 +434,69 @@ export default function ReadPage() {
     }
   }, [requestedPassage, readingDay, passages]);
 
+  // Load the actual Bible text for the selected passage and translation.
+  useEffect(() => {
+    if (!passage) {
+      setPassageVerses([]);
+      setScriptureLoading(false);
+      setScriptureError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadScripture() {
+      setScriptureLoading(true);
+      setScriptureError(null);
+      setPassageVerses([]);
+      setSelectedVerse(null);
+
+      try {
+        const verses = await getBiblePassage(
+          translation,
+          passage.bookId,
+          passage.startChapter,
+          passage.endChapter,
+          passage.startVerse,
+          passage.endVerse,
+          controller.signal
+        );
+
+        if (!controller.signal.aborted) {
+          setPassageVerses(verses);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        console.error("Bible passage loading failed:", error);
+
+        setScriptureError(
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred while loading Scripture."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setScriptureLoading(false);
+        }
+      }
+    }
+
+    loadScripture();
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    translation,
+    passage?.bookId,
+    passage?.startChapter,
+    passage?.endChapter,
+    passage?.startVerse,
+    passage?.endVerse,
+    scriptureRetry,
+  ]);
+
   // Reset passage-specific controls when the day changes.
   useEffect(() => {
     setActivePassage(0);
@@ -477,7 +505,70 @@ export default function ReadPage() {
     setShowQuestionEditor(false);
     setNote("");
     setQuestion("");
+    setReflectionMessage(null);
+    setReflectionError(null);
   }, [dayId]);
+
+  // Load saved reflections for the current reading day.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadReflections() {
+      setReflectionsLoading(true);
+      setReflectionError(null);
+      setReflectionMessage(null);
+
+      try {
+        const response = await fetch(
+          `/api/reflections?dayId=${encodeURIComponent(dayId)}`,
+          { cache: "no-store" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error || "Unable to load your reflections."
+          );
+        }
+
+        if (!cancelled) {
+          setReflections(result.reflections ?? []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setReflectionError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load your reflections."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setReflectionsLoading(false);
+        }
+      }
+    }
+
+    loadReflections();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dayId]);
+
+  // Restore saved text when a verse is selected.
+  useEffect(() => {
+    setNote(savedNote?.answer ?? "");
+    setQuestion(savedQuestion?.answer ?? "");
+    setReflectionMessage(null);
+    setReflectionError(null);
+  }, [
+    selectedNoteId,
+    selectedQuestionId,
+    savedNote?.answer,
+    savedQuestion?.answer,
+  ]);
 
   // Save bookmarks.
   useEffect(() => {
@@ -491,6 +582,34 @@ export default function ReadPage() {
     }
   }, [bookmarks]);
 
+  function saveReaderPreference(
+    updates: Partial<ReaderPreferences>
+  ) {
+    try {
+      const saved = localStorage.getItem(SETTINGS_KEY);
+
+      const existing: Record<string, unknown> = saved
+        ? JSON.parse(saved)
+        : {};
+
+      localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({
+          ...existing,
+          ...updates,
+        })
+      );
+    } catch {
+      console.error("Unable to save reading preferences.");
+    }
+  }
+
+  function changeTranslation(nextTranslation: BibleTranslation) {
+    setTranslation(nextTranslation);
+    saveReaderPreference({ translation: nextTranslation });
+    setSelectedVerse(null);
+  }
+
   function changePassage(index: number) {
     if (index < 0 || index >= passages.length) return;
 
@@ -500,6 +619,8 @@ export default function ReadPage() {
     setShowQuestionEditor(false);
     setNote("");
     setQuestion("");
+    setReflectionMessage(null);
+    setReflectionError(null);
 
     const url = new URL(window.location.href);
     url.searchParams.set("day", dayId);
@@ -514,6 +635,7 @@ export default function ReadPage() {
     setDayId(nextDayId);
     setRequestedPassage(null);
     setActivePassage(0);
+    setSelectedVerse(null);
 
     window.history.pushState(
       {},
@@ -561,23 +683,7 @@ export default function ReadPage() {
           ? "large"
           : "medium";
 
-    try {
-      const saved = localStorage.getItem(SETTINGS_KEY);
-
-      const existing: Record<string, unknown> = saved
-        ? JSON.parse(saved)
-        : {};
-
-      localStorage.setItem(
-        SETTINGS_KEY,
-        JSON.stringify({
-          ...existing,
-          fontSize: preference,
-        })
-      );
-    } catch {
-      console.error("Unable to save reading preferences.");
-    }
+    saveReaderPreference({ fontSize: preference });
   }
 
   function completePassage() {
@@ -589,6 +695,130 @@ export default function ReadPage() {
 
     if (activePassage < passages.length - 1) {
       changePassage(activePassage + 1);
+    }
+  }
+
+  function toggleVerseSelection(verse: BibleVerse) {
+    setSelectedVerse((current) => {
+      if (
+        current?.chapter === verse.chapter &&
+        current.verse === verse.number
+      ) {
+        return null;
+      }
+
+      return {
+        chapter: verse.chapter,
+        verse: verse.number,
+      };
+    });
+
+    setShowNoteEditor(false);
+    setShowQuestionEditor(false);
+    setReflectionMessage(null);
+    setReflectionError(null);
+  }
+
+  async function saveReflection(
+    questionId: string,
+    answer: string
+  ) {
+    if (!answer.trim() || reflectionSaving) return;
+
+    setReflectionSaving(true);
+    setReflectionError(null);
+    setReflectionMessage(null);
+
+    try {
+      const response = await fetch("/api/reflections", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          dayId,
+          questionId,
+          answer,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to save your reflection."
+        );
+      }
+
+      setReflections((current) => {
+        const remaining = current.filter(
+          (item) => item.question_id !== questionId
+        );
+
+        return [result.reflection, ...remaining];
+      });
+
+      setReflectionMessage("Your reflection has been saved.");
+
+      if (questionId.startsWith("note:")) {
+        setShowNoteEditor(false);
+      } else {
+        setShowQuestionEditor(false);
+      }
+    } catch (error) {
+      setReflectionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save your reflection."
+      );
+    } finally {
+      setReflectionSaving(false);
+    }
+  }
+
+  async function deleteReflection(questionId: string) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this reflection?"
+    );
+
+    if (!confirmed) return;
+
+    setReflectionError(null);
+    setReflectionMessage(null);
+
+    try {
+      const response = await fetch("/api/reflections", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          dayId,
+          questionId,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to delete your reflection."
+        );
+      }
+
+      setReflections((current) =>
+        current.filter(
+          (item) => item.question_id !== questionId
+        )
+      );
+
+      setReflectionMessage("Your reflection has been deleted.");
+    } catch (error) {
+      setReflectionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete your reflection."
+      );
     }
   }
 
@@ -814,10 +1044,31 @@ export default function ReadPage() {
 
             <div className="reader-scripture-toolbar">
               <span className="reader-version-label">
-                {getPassageCategory(passage)} · {translation}
+                {getPassageCategory(passage)}
               </span>
 
-              <div className="reader-text-controls" aria-label="Text size">
+              <div className="reader-text-controls">
+                <label htmlFor="reader-translation">
+                  Translation
+                </label>
+
+                <select
+                  id="reader-translation"
+                  value={translation}
+                  onChange={(event) => {
+                    const value = event.target.value;
+
+                    if (isBibleTranslation(value)) {
+                      changeTranslation(value);
+                    }
+                  }}
+                  aria-label="Bible translation"
+                >
+                  <option value="KJV">KJV</option>
+                  <option value="WEB">WEB</option>
+                  <option value="ASV">ASV</option>
+                </select>
+
                 <span>Text size</span>
 
                 <button
@@ -846,29 +1097,48 @@ export default function ReadPage() {
                 <h3>{passage.reference}</h3>
               </div>
 
-              {passageVerses.length > 0 ? (
-                <>
-                  <div
-                    className="reader-verses"
-                    style={{ fontSize: `${fontSize}px` }}
+              {scriptureLoading ? (
+                <div className="reader-scripture-placeholder" role="status">
+                  <span className="reader-eyebrow">SCRIPTURE TEXT</span>
+                  <h3>Loading {passage.reference}</h3>
+                  <p>
+                    Retrieving the {translation} text from your local
+                    Bible library.
+                  </p>
+                </div>
+              ) : scriptureError ? (
+                <div className="reader-scripture-placeholder" role="alert">
+                  <span className="reader-eyebrow">BIBLE LIBRARY</span>
+                  <h3>Scripture could not be loaded</h3>
+                  <p>{scriptureError}</p>
+
+                  <button
+                    type="button"
+                    className="reader-primary-action"
+                    onClick={() => setScriptureRetry((current) => current + 1)}
                   >
-                    {passageVerses.map((verse) => (
+                    Try again
+                  </button>
+                </div>
+              ) : passageVerses.length > 0 ? (
+                <div
+                  className="reader-verses"
+                  style={{ fontSize: `${fontSize}px` }}
+                >
+                  {passageVerses.map((verse) => {
+                    const isSelected =
+                      selectedVerse?.chapter === verse.chapter &&
+                      selectedVerse.verse === verse.number;
+
+                    return (
                       <button
                         type="button"
-                        key={verse.number}
+                        key={`${verse.chapter}-${verse.number}`}
                         className={`reader-verse ${
-                          selectedVerse === verse.number
-                            ? "is-selected"
-                            : ""
+                          isSelected ? "is-selected" : ""
                         }`}
-                        onClick={() =>
-                          setSelectedVerse((current) =>
-                            current === verse.number
-                              ? null
-                              : verse.number
-                          )
-                        }
-                        aria-pressed={selectedVerse === verse.number}
+                        onClick={() => toggleVerseSelection(verse)}
+                        aria-pressed={isSelected}
                       >
                         <span className="reader-verse-number">
                           {verse.number}
@@ -878,34 +1148,28 @@ export default function ReadPage() {
                           {verse.text}
                         </span>
                       </button>
-                    ))}
-                  </div>
-
-                  <p className="reader-preview-notice">
-                    This is sample Scripture content for the prototype,
-                    not the complete assigned passage. The full Bible text
-                    library will be connected separately.
-                  </p>
-                </>
+                    );
+                  })}
+                </div>
               ) : (
                 <div className="reader-scripture-placeholder">
                   <span className="reader-eyebrow">SCRIPTURE TEXT</span>
                   <h3>{passage.reference}</h3>
                   <p>
-                    This reading assignment is connected to the reading
-                    plan. Its complete verse-by-verse text will appear
-                    here when the Bible content library is integrated.
+                    No verses were returned for this passage. Check the
+                    passage assignment and the local Bible library.
                   </p>
                 </div>
               )}
             </article>
 
-            {selectedVerse !== null && (
+            {selectedVerse !== null && selectedVerseData && (
               <div className="reader-selected-verse">
                 <div>
                   <span className="reader-eyebrow">SELECTED VERSE</span>
                   <strong>
-                    {passage.bookName} · Verse {selectedVerse}
+                    {passage.bookName} {selectedVerse.chapter}:
+                    {selectedVerse.verse}
                   </strong>
                 </div>
 
@@ -917,7 +1181,7 @@ export default function ReadPage() {
                       setShowQuestionEditor(false);
                     }}
                   >
-                    Add a note
+                    {savedNote ? "Edit note" : "Add a note"}
                   </button>
 
                   <button
@@ -927,13 +1191,13 @@ export default function ReadPage() {
                       setShowNoteEditor(false);
                     }}
                   >
-                    I have a question
+                    {savedQuestion ? "Edit question" : "I have a question"}
                   </button>
                 </div>
               </div>
             )}
 
-            {showNoteEditor && (
+            {showNoteEditor && selectedVerseData && (
               <div className="reader-study-editor">
                 <div className="reader-study-editor-heading">
                   <div>
@@ -955,25 +1219,34 @@ export default function ReadPage() {
                   onChange={(event) => setNote(event.target.value)}
                   placeholder="What stood out to you in this passage?"
                   rows={4}
+                  maxLength={10000}
                 />
 
                 <p className="reader-editor-hint">
-                  Your notes are currently kept in this session. Persistent
-                  personal notes will be added with account integration.
+                  Your personal note is private and will be saved to your
+                  account.
                 </p>
 
                 <button
                   type="button"
                   className="reader-editor-action"
-                  onClick={() => setShowNoteEditor(false)}
-                  disabled={!note.trim()}
+                  onClick={() => {
+                    if (selectedNoteId) {
+                      saveReflection(selectedNoteId, note);
+                    }
+                  }}
+                  disabled={!note.trim() || reflectionSaving}
                 >
-                  Keep note in this session
+                  {reflectionSaving
+                    ? "Saving..."
+                    : savedNote
+                      ? "Update note"
+                      : "Save note"}
                 </button>
               </div>
             )}
 
-            {showQuestionEditor && (
+            {showQuestionEditor && selectedVerseData && (
               <div className="reader-study-editor">
                 <div className="reader-study-editor-heading">
                   <div>
@@ -997,21 +1270,141 @@ export default function ReadPage() {
                   onChange={(event) => setQuestion(event.target.value)}
                   placeholder="Write down what you are finding difficult to understand..."
                   rows={4}
+                  maxLength={10000}
                 />
 
                 <p className="reader-editor-hint">
-                  Questions can later be revisited during your study
-                  session and shared with your study partner if you choose.
+                  Your question will be saved privately so you can revisit
+                  it during future study sessions.
                 </p>
 
                 <button
                   type="button"
                   className="reader-editor-action"
-                  onClick={() => setShowQuestionEditor(false)}
-                  disabled={!question.trim()}
+                  onClick={() => {
+                    if (selectedQuestionId) {
+                      saveReflection(selectedQuestionId, question);
+                    }
+                  }}
+                  disabled={!question.trim() || reflectionSaving}
                 >
-                  Keep question in this session
+                  {reflectionSaving
+                    ? "Saving..."
+                    : savedQuestion
+                      ? "Update question"
+                      : "Save question"}
                 </button>
+              </div>
+            )}
+
+            {selectedVerse && (
+              <div className="reader-study-editor">
+                <div className="reader-study-editor-heading">
+                  <div>
+                    <span className="reader-eyebrow">
+                      YOUR SAVED REFLECTIONS
+                    </span>
+                    <h3>
+                      {passage.bookName} {selectedVerse.chapter}:
+                      {selectedVerse.verse}
+                    </h3>
+                  </div>
+                </div>
+
+                {reflectionError && (
+                  <p role="alert">{reflectionError}</p>
+                )}
+
+                {reflectionMessage && (
+                  <p role="status">{reflectionMessage}</p>
+                )}
+
+                {reflectionsLoading ? (
+                  <p>Loading your saved reflections...</p>
+                ) : (
+                  <>
+                    {savedNote && (
+                      <div>
+                        <strong>Personal note</strong>
+                        <p style={{ whiteSpace: "pre-wrap" }}>
+                          {savedNote.answer}
+                        </p>
+
+                        <button
+                          type="button"
+                          className="reader-secondary-action"
+                          onClick={() => {
+                            setNote(savedNote.answer);
+                            setShowNoteEditor(true);
+                            setShowQuestionEditor(false);
+                          }}
+                        >
+                          Edit note
+                        </button>
+
+                        <button
+                          type="button"
+                          className="reader-secondary-action"
+                          onClick={() =>
+                            deleteReflection(savedNote.question_id)
+                          }
+                        >
+                          Delete note
+                        </button>
+                      </div>
+                    )}
+
+                    {savedQuestion && (
+                      <div>
+                        <strong>Your question</strong>
+                        <p style={{ whiteSpace: "pre-wrap" }}>
+                          {savedQuestion.answer}
+                        </p>
+
+                        <button
+                          type="button"
+                          className="reader-secondary-action"
+                          onClick={() => {
+                            setQuestion(savedQuestion.answer);
+                            setShowQuestionEditor(true);
+                            setShowNoteEditor(false);
+                          }}
+                        >
+                          Edit question
+                        </button>
+
+                        <button
+                          type="button"
+                          className="reader-secondary-action"
+                          onClick={() =>
+                            deleteReflection(savedQuestion.question_id)
+                          }
+                        >
+                          Delete question
+                        </button>
+                      </div>
+                    )}
+
+                    {!savedNote && !savedQuestion && (
+                      <p>
+                        You haven&apos;t saved any notes or questions for
+                        this verse yet.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {reflectionError && !selectedVerse && (
+              <div className="reader-study-editor" role="alert">
+                <p>{reflectionError}</p>
+              </div>
+            )}
+
+            {reflectionMessage && !selectedVerse && (
+              <div className="reader-study-editor" role="status">
+                <p>{reflectionMessage}</p>
               </div>
             )}
 
@@ -1058,12 +1451,12 @@ export default function ReadPage() {
                 <span className="reader-completion-symbol">✓</span>
 
                 <div>
-                  <strong>Today's reading is complete.</strong>
+                  <strong>Today&apos;s reading is complete.</strong>
 
                   <p>
                     You have marked all {passages.length} assigned
                     passages as read. Continue to the assessment when
-                    you're ready.
+                    you&apos;re ready.
                   </p>
 
                   <Link

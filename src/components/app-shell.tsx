@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import ProgressSyncProvider from "@/components/progress-sync-provider";
 
 type AppShellProps = {
   children: ReactNode;
@@ -295,7 +296,11 @@ export default function AppShell({
         </div>
       </header>
 
-      <main className="app-main">{children}</main>
+      <main className="app-main">
+  <ProgressSyncProvider>
+    {children}
+  </ProgressSyncProvider>
+</main>
 
       <nav
         className="mobile-nav"
