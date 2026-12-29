@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline reading · 365 Days</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 42rem; margin: auto; padding: 1.25rem; font: 1.05rem/1.7 system-ui, sans-serif; background: #f2f4ef; color: #1e2a22; }
+  @media (prefers-color-scheme: dark) { body { background: #121713; color: #edf1e9; } }
+  select { font: inherit; padding: .4rem; margin-right: .5rem; }
+  sup { opacity: .6; margin-right: .25rem; }
+</style>
+</head>
+<body>
+<h1>You’re offline</h1>
+<p>You can still read the King James Version. <a href="/">Try the app again</a>.</p>
+<select id="book" aria-label="Book"></select><select id="chapter" aria-label="Chapter"></select>
+<div id="text" aria-live="polite"></div>
+<script>
+  const book = document.getElementById("book"), chapter = document.getElementById("chapter"), text = document.getElementById("text");
+  let books = [], chapters = {};
+  async function show() {
+    text.replaceChildren(...chapters[chapter.value].map((verse) => {
+      const p = document.createElement("p"), n = document.createElement("sup");
+      n.textContent = verse.number;
+      p.append(n, verse.text);
+      return p;
+    }));
+  }
+  async function loadBook() {
+    try {
+      chapters = (await (await fetch(`/bible/KJV/${book.value}.json`)).json()).chapters;
+      chapter.replaceChildren(...Object.keys(chapters).map((n) => new Option(`Chapter ${n}`, n)));
+      await show();
+    } catch {
+      text.textContent = "This book isn’t saved on your device yet.";
+    }
+  }
+  fetch("/bible/books.json").then((r) => r.json()).then((list) => {
+    books = list;
+    book.replaceChildren(...books.map((b) => new Option(b.name, b.id)));
+    book.onchange = loadBook;
+    chapter.onchange = show;
+    loadBook();
+  });
+</script>
+</body>
+</html>

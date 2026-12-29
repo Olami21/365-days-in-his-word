@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ReminderSettings from "@/components/reminder-settings";
 import AppShell from "@/components/app-shell";
 
 type Section =
@@ -239,7 +240,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {["reminders", "privacy"].includes(activeSection) && (
+            {["privacy"].includes(activeSection) && (
               <p className="settings-soon">
                 Coming soon. These choices are saved on this device but don’t
                 do anything yet.
@@ -366,65 +367,7 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {activeSection === "reminders" && (
-              <div className="settings-group">
-                <div className="settings-group-heading">
-                  <h3>Reading reminders</h3>
-                  <p>
-                    Set a time that works well for your daily reading.
-                  </p>
-                </div>
-
-                <SettingRow
-                  title="Daily reading reminder"
-                  description="Enable your preferred daily reminder time."
-                >
-                  <Toggle
-                    checked={settings.readingReminders}
-                    onChange={(value) =>
-                      updateSetting("readingReminders", value)
-                    }
-                    label="Daily reading reminder"
-                  />
-                </SettingRow>
-
-                <SettingRow
-                  title="Reminder time"
-                  description="Your preferred time for daily Scripture reading."
-                >
-                  <input
-                    className="settings-time-input"
-                    type="time"
-                    value={settings.reminderTime}
-                    disabled={!settings.readingReminders}
-                    onChange={(event) =>
-                      updateSetting("reminderTime", event.target.value)
-                    }
-                  />
-                </SettingRow>
-
-                <SettingRow
-                  title="Partnership updates"
-                  description="Receive updates about shared study activity."
-                >
-                  <Toggle
-                    checked={settings.partnershipUpdates}
-                    onChange={(value) =>
-                      updateSetting("partnershipUpdates", value)
-                    }
-                    label="Partnership updates"
-                  />
-                </SettingRow>
-
-                <div className="settings-information">
-                  <span className="settings-info-icon">i</span>
-                  <p>
-                    Reminder delivery is not active yet. These preferences
-                    will be used when notification services are connected.
-                  </p>
-                </div>
-              </div>
-            )}
+            {activeSection === "reminders" && <ReminderSettings />}
 
             {activeSection === "privacy" && (
               <div className="settings-group">

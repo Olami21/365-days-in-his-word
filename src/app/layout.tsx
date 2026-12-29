@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import "./theme.css";
+import RegisterWorker from "@/components/register-worker";
 import ProgressSyncProvider from "@/components/progress-sync-provider";
 
 const geist = Geist({
@@ -36,6 +37,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${geist.variable} ${instrumentSerif.variable}`}>
+        <RegisterWorker />
         <ProgressSyncProvider>{children}</ProgressSyncProvider>
       </body>
     </html>
