@@ -1,7 +1,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"main": ".open-next/worker.js",
-	"name": "365daysinhisword",
+	"name": "365-days-in-his-word",
 	"compatibility_date": "2026-12-23",
 	"compatibility_flags": [
 		"nodejs_compat",
@@ -24,11 +24,4 @@
 		// see https://opennext.js.org/cloudflare/howtos/image
 		"binding": "IMAGES"
 	}
-}
-{
-  // ...
-  "vars": {
-    "CRON_SECRET": "f653f1f38a4acf07574891d1a5920fbdb1b91fe9225698522b3238b06ff81dca"
-  },
-  // ...
 }
