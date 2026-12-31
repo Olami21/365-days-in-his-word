@@ -950,7 +950,7 @@ export default function ReadPage() {
           >
             {passages.map((item, index) => (
               <option key={item.id} value={index}>
-                {item.reference}
+                {item.companion ? `Companion: ${item.reference}` : item.reference}
               </option>
             ))}
           </select>
@@ -993,6 +993,9 @@ export default function ReadPage() {
 
                     <span className="reader-passage-details">
                       <strong>{getBookLabel(item)}</strong>
+                      {item.companion && (
+                        <span>Companion reading</span>
+                      )}
                       <span>{item.reference}</span>
                     </span>
 
@@ -1026,6 +1029,7 @@ export default function ReadPage() {
               <div>
                 <span className="reader-eyebrow">
                   PASSAGE {activePassage + 1} OF {passages.length}
+                  {passage.companion && " · COMPANION READING"}
                 </span>
 
                 <h2>{passage.reference}</h2>

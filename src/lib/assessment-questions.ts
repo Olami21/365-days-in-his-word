@@ -1,5 +1,15 @@
 import "server-only";
 
+import { QUESTIONS_008_014 } from "./assessment-data/days-008-014";
+import { QUESTIONS_015_021 } from "./assessment-data/days-015-021";
+import { QUESTIONS_022_028 } from "./assessment-data/days-022-028";
+import { QUESTIONS_029_035 } from "./assessment-data/days-029-035";
+import { QUESTIONS_036_042 } from "./assessment-data/days-036-042";
+import { QUESTIONS_043_049 } from "./assessment-data/days-043-049";
+import { QUESTIONS_050_056 } from "./assessment-data/days-050-056";
+import { QUESTIONS_057_063 } from "./assessment-data/days-057-063";
+import { QUESTIONS_064_070 } from "./assessment-data/days-064-070";
+
 
 export type MultipleChoiceQuestion = {
   id: string;
@@ -475,6 +485,16 @@ export const ASSESSMENT_QUESTIONS: Record<
         "Paul uses Abraham to explain that righteousness is credited through faith, not earned as a wage for works.",
     },
   ],
+
+  ...QUESTIONS_008_014,
+  ...QUESTIONS_015_021,
+  ...QUESTIONS_022_028,
+  ...QUESTIONS_029_035,
+  ...QUESTIONS_036_042,
+  ...QUESTIONS_043_049,
+  ...QUESTIONS_050_056,
+  ...QUESTIONS_057_063,
+  ...QUESTIONS_064_070,
 };
 
 export function getAssessmentQuestions(

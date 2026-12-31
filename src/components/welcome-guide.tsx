@@ -3,12 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import InstallApp from "@/components/install-app";
 
-const KEY = "his-word-guide-seen";
+const KEY = "his-word-guide-seen-v2";
 const STEPS = [
-  ["📖", "Welcome to 365 Days", "A little Scripture each day, with space to understand it."],
-  ["✅", "Read, then reflect", "Finish today’s passages and answer the quiz to complete the day."],
-  ["🤝", "Read together", "Tap the chat icon at the top to invite a partner and encourage each other."],
-  ["🌿", "Keep what matters", "Save prayers, journal entries and memory verses as you go."],
+  ["📖", "Welcome to 365 Days", "Read through the Bible a day at a time. Here’s a quick tour."],
+  ["🏠", "Home", "Continue today’s reading and see your streak, days completed and year map."],
+  ["📜", "Read", "Open each passage, pick a translation, then mark it read. Tap Save passage to bookmark it."],
+  ["✅", "Quiz", "After all of today’s passages, answer the questions to complete the day. You can try again."],
+  ["🔎", "Study", "See the meaning and lessons for the day, or open any book and chapter under Explore Scripture."],
+  ["🙏", "Prayer", "Write prayers and mark them answered. New ones are shared with your partner unless you make them private."],
+  ["✍️", "Journal", "Tap the page icon at the top for SOAP notes and memory verses."],
+  ["🤝", "Partner", "Tap the chat icon to invite one person. Chat, see progress, share prayers and ask questions."],
+  ["💬", "Share a verse", "While reading, tap a verse, then Send to partner."],
+  ["⚙️", "Make it yours", "Use the moon for dark mode and the gear for settings. Turn on notifications on the Partner page."],
 ];
 
 export default function WelcomeGuide() {

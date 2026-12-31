@@ -130,3 +130,10 @@ body .auth-eyebrow, body .auth-link { color:var(--accent); }
 @keyframes guide-in { from { opacity:0; transform:translateY(24px) scale(.96); } }
 @keyframes step-in { from { opacity:0; transform:translateX(18px); } }
 @keyframes fade-in { from { opacity:0; } }
+
+/* Coming soon */
+.coming-soon { margin:32px 0; }
+.coming-soon ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; padding:0; list-style:none; }
+.coming-soon li { display:grid; gap:4px; padding:16px; border:1px dashed var(--separator); border-radius:14px; color:var(--text-secondary); }
+.coming-soon strong { color:var(--text-primary); }
+.soon-note { display:block; margin:10px 0; padding:10px 14px; border-radius:10px; background:var(--accent-soft); }

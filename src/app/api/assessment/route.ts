@@ -37,6 +37,14 @@ function getAdminClient() {
   });
 }
 
+// The written order often puts the right answer first, so mix it. The order is
+// fixed per question, so it doesn't jump around between visits.
+function mixOptions(seed: string, options: readonly string[]) {
+  const rank = (text: string) =>
+    [...`${seed}:${text}`].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  return [...options].sort((a, b) => rank(a) - rank(b));
+}
+
 export async function GET(request: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) {
@@ -59,7 +67,7 @@ export async function GET(request: NextRequest) {
     passage: question.passage,
     passageId: question.passageId,
     question: question.question,
-    ...(question.type === "multiple-choice" ? { options: question.options } : {}),
+    ...(question.type === "multiple-choice" ? { options: mixOptions(question.id, question.options) } : {}),
   }));
 
   return NextResponse.json({ questions: publicQuestions }, {

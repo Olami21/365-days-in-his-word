@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ReminderSettings from "@/components/reminder-settings";
 import AppShell from "@/components/app-shell";
 
 type Section =
@@ -367,7 +366,9 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {activeSection === "reminders" && <ReminderSettings />}
+            {activeSection === "reminders" && (
+              <p className="settings-soon">Daily reminders are coming soon.</p>
+            )}
 
             {activeSection === "privacy" && (
               <div className="settings-group">

@@ -557,6 +557,7 @@ export default function StudyPage() {
                             {reading.testament === "old"
                               ? "OLD TESTAMENT"
                               : "NEW TESTAMENT"}
+                            {reading.companion && " · COMPANION READING"}
                           </span>
 
                           <h4>{reading.bookName}</h4>
@@ -885,6 +886,7 @@ export default function StudyPage() {
                 </span>
 
                 <h2>Choose how you want to study.</h2>
+                <span className="soon-note">Coming soon: your choice doesn’t change the daily readings yet.</span>
 
                 <p>
                   Start with a guided structure or create one that reflects

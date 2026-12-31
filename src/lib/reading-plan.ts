@@ -1,4 +1,14 @@
 
+import { DAYS_008_014 } from "./reading-plan-data/days-008-014";
+import { DAYS_015_021 } from "./reading-plan-data/days-015-021";
+import { DAYS_022_028 } from "./reading-plan-data/days-022-028";
+import { DAYS_029_035 } from "./reading-plan-data/days-029-035";
+import { DAYS_036_042 } from "./reading-plan-data/days-036-042";
+import { DAYS_043_049 } from "./reading-plan-data/days-043-049";
+import { DAYS_050_056 } from "./reading-plan-data/days-050-056";
+import { DAYS_057_063 } from "./reading-plan-data/days-057-063";
+import { DAYS_064_070 } from "./reading-plan-data/days-064-070";
+
 export type ReadingPassage = {
   id: string;
   bookId: string;
@@ -10,6 +20,8 @@ export type ReadingPassage = {
   endVerse?: number;
   testament: "old" | "new";
   connection?: string;
+  /** A short Psalm or New Testament passage read alongside the main reading. */
+  companion?: boolean;
 };
 
 export type AssessmentReference = {
@@ -663,6 +675,16 @@ export const READING_PLAN: DailyReading[] = [
       { passageId: "romans-day-007", reference: "Romans 4:3–5" },
     ],
   },
+
+  ...DAYS_008_014,
+  ...DAYS_015_021,
+  ...DAYS_022_028,
+  ...DAYS_029_035,
+  ...DAYS_036_042,
+  ...DAYS_043_049,
+  ...DAYS_050_056,
+  ...DAYS_057_063,
+  ...DAYS_064_070,
 ];
 
 export function getReadingDay(dayId: string): DailyReading | undefined {
