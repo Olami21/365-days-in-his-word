@@ -3,6 +3,8 @@
 
 import type { ReactNode } from "react";
 import PartnerAlerts from "@/components/partner-alerts";
+import InstallApp from "@/components/install-app";
+import WelcomeGuide from "@/components/welcome-guide";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -310,7 +312,9 @@ export default function AppShell({
       </header>
 
       <main className="app-main">
-  {children}
+  <WelcomeGuide />
+        <InstallApp />
+        {children}
 </main>
 
       <nav

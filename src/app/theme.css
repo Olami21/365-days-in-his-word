@@ -108,3 +108,25 @@ body .auth-eyebrow, body .auth-link { color:var(--accent); }
 .chat-row a.bubble-share { align-self:flex-start; margin:2px 4px; font-size:12px; color:var(--accent); }
 .chat-row a.bubble-share.mine { align-self:flex-end; }
 .journal.reminder-box { padding:0; max-width:none; } .reminder-row { grid-auto-flow:column; justify-content:start; align-items:center; }
+
+/* Welcome guide and install prompt */
+.guide { width:min(400px, calc(100vw - 32px)); margin:auto; padding:24px; border:0; border-radius:24px; background:var(--surface); color:var(--text-primary); box-shadow:0 24px 70px rgb(0 0 0/.3); text-align:center; }
+.guide[open] { animation:guide-in .45s cubic-bezier(.2,.8,.2,1); }
+.guide::backdrop { background:rgb(15 25 18/.55); backdrop-filter:blur(4px); animation:fade-in .45s; }
+.guide-skip { display:block; margin-left:auto; border:0; background:none; color:var(--text-secondary); }
+.guide-step { min-height:230px; animation:step-in .4s cubic-bezier(.2,.8,.2,1); }
+.guide-icon { display:grid; place-items:center; width:84px; height:84px; margin:8px auto 16px; border-radius:50%; background:var(--accent-soft); font-size:38px; }
+.guide h2 { margin:0 0 8px; font:400 30px/1.15 var(--font-instrument-serif, Georgia), serif; }
+.guide p { color:var(--text-secondary); line-height:1.6; }
+.guide-dots { display:flex; justify-content:center; gap:6px; margin:16px 0; }
+.guide-dots i { width:8px; height:8px; border-radius:4px; background:var(--separator); transition:width .3s, background-color .3s; }
+.guide-dots i.on { width:24px; background:var(--accent); }
+.guide-actions { display:flex; gap:10px; }
+.guide-actions button, .install-app button { flex:1; padding:12px 16px; border:1px solid var(--separator); border-radius:12px; background:var(--surface); color:var(--text-primary); }
+.guide-actions button:disabled { visibility:hidden; }
+.guide-actions .guide-next, .install-app button { background:var(--accent); border-color:var(--accent); color:var(--surface); font-weight:600; }
+.install-app { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; margin:12px auto; padding:12px 16px; max-width:720px; border-radius:14px; background:var(--accent-soft); color:var(--text-primary); font-size:14px; }
+.install-app button { flex:0 0 auto; padding:8px 14px; }
+@keyframes guide-in { from { opacity:0; transform:translateY(24px) scale(.96); } }
+@keyframes step-in { from { opacity:0; transform:translateX(18px); } }
+@keyframes fade-in { from { opacity:0; } }
