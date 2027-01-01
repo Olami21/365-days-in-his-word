@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import JourneyStats from "@/components/journey-stats";
-import ComingSoon from "@/components/coming-soon";
 import AppShell from "@/components/app-shell";
 
 import {
@@ -320,8 +319,6 @@ export default function Home() {
           </div>
         </section>
 
-        <JourneyStats progress={progress} />
-
         {/* CURRENT READING */}
 
         <section
@@ -424,6 +421,8 @@ export default function Home() {
             </span>
           </div>
         </section>
+
+        <JourneyStats progress={progress} />
 
         {/* LOWER DASHBOARD */}
 
@@ -601,7 +600,6 @@ export default function Home() {
             Rooted in Scripture. Growing in understanding.
           </span>
         </footer>
-        <ComingSoon />
       </div>
     </AppShell>
   );

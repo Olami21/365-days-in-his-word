@@ -11,10 +11,10 @@ const STEPS = [
   ["✅", "Quiz", "After all of today’s passages, answer the questions to complete the day. You can try again."],
   ["🔎", "Study", "See the meaning and lessons for the day, or open any book and chapter under Explore Scripture."],
   ["🙏", "Prayer", "Write prayers and mark them answered. New ones are shared with your partner unless you make them private."],
-  ["✍️", "Journal", "Tap the page icon at the top for SOAP notes and memory verses."],
+  ["✍️", "Journal", "Open the menu at the top, then Journal, for SOAP notes and memory verses."],
   ["🤝", "Partner", "Tap the chat icon to invite one person. Chat, see progress, share prayers and ask questions."],
   ["💬", "Share a verse", "While reading, tap a verse, then Send to partner."],
-  ["⚙️", "Make it yours", "Use the moon for dark mode and the gear for settings. Turn on notifications on the Partner page."],
+  ["⚙️", "Make it yours", "Dark mode and settings are in the menu at the top. Turn on notifications on the Partner page."],
 ];
 
 export default function WelcomeGuide() {

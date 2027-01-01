@@ -137,3 +137,28 @@ body .auth-eyebrow, body .auth-link { color:var(--accent); }
 .coming-soon li { display:grid; gap:4px; padding:16px; border:1px dashed var(--separator); border-radius:14px; color:var(--text-secondary); }
 .coming-soon strong { color:var(--text-primary); }
 .soon-note { display:block; margin:10px 0; padding:10px 14px; border-radius:10px; background:var(--accent-soft); }
+
+/* Header menu */
+.header-menu { position:relative; }
+.header-menu summary { display:grid; place-items:center; list-style:none; cursor:pointer; }
+.header-menu summary::-webkit-details-marker { display:none; }
+.header-menu-list { position:absolute; right:0; top:calc(100% + 8px); z-index:30; display:grid; min-width:180px; padding:6px; background:var(--surface); border:1px solid var(--separator); border-radius:14px; box-shadow:var(--shadow-medium); }
+.header-menu[open] .header-menu-list { animation:step-in .2s; }
+.header-menu-list > * { padding:12px; border:0; border-radius:9px; background:none; color:var(--text-primary); text-align:left; font:inherit; }
+.header-menu-list > *:hover { background:var(--accent-soft); }
+
+/* Calmer dashboard */
+.journey-stats { margin:28px 0; }
+.year-map { grid-template-columns:repeat(auto-fill,minmax(6px,1fr)); gap:2px; padding:12px; }
+
+/* Loading placeholder */
+.skeleton { width:min(720px, calc(100vw - 40px)); display:grid; gap:14px; }
+.skeleton i { display:block; height:90px; border-radius:16px; background:var(--fill); animation:pulse 1.2s ease-in-out infinite alternate; }
+.skeleton i:first-child { height:40px; width:60%; }
+@keyframes pulse { to { opacity:.45; } }
+
+/* Same heading rhythm on journal and partner */
+.journal h1 { font-family:inherit; font-size:clamp(34px, 6vw, 52px); letter-spacing:-.03em; }
+
+/* The decorative panel pushed today’s reading off small screens. */
+@media (max-width:700px) { body .dashboard-feature .feature-art { display:none; } }

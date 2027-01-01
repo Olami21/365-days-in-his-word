@@ -1,9 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function PushButton() {
   const [status, setStatus] = useState("");
+
+  const [on, setOn] = useState(false);
+
+  // Hide the button once this device is already subscribed.
+  useEffect(() => {
+    void navigator.serviceWorker
+      ?.getRegistration()
+      .then((worker) => worker?.pushManager.getSubscription())
+      .then((subscription) => setOn(Boolean(subscription)));
+  }, []);
 
   async function enable() {
     try {
@@ -16,11 +26,14 @@ export default function PushButton() {
       const worker = await navigator.serviceWorker.ready;
       const subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       const response = await fetch("/api/push", { method: "POST", body: JSON.stringify({ subscription }) });
+      setOn(response.ok);
       setStatus(response.ok ? "Notifications are on for this device ✓" : "Couldn't turn on notifications.");
     } catch {
       setStatus("This browser can't receive notifications. On iPhone, add the app to your Home Screen first.");
     }
   }
+
+  if (on) return null;
 
   return (
     <p>

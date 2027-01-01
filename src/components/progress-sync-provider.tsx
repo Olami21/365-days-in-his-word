@@ -251,10 +251,9 @@ export default function ProgressSyncProvider({
   if (!isReady) {
     return (
       <div className="progress-sync-screen" aria-live="polite">
-        <section className="progress-sync-panel">
-          <span className="progress-sync-spinner" />
-          <p>Preparing your reading progress...</p>
-        </section>
+        <div className="skeleton" role="status" aria-label="Loading your reading progress">
+          <i /><i /><i /><i />
+        </div>
       </div>
     );
   }

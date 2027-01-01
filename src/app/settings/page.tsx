@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ComingSoon from "@/components/coming-soon";
 import AppShell from "@/components/app-shell";
 
 type Section =
@@ -551,7 +552,8 @@ export default function SettingsPage() {
               <span>365 Days in His Word</span>
             </div>
           </section>
-        </div>
+          <ComingSoon />
+      </div>
       </main>
     </AppShell>
   );
