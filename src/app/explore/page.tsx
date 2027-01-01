@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import SendVerse from "@/components/send-verse";
+import ListenButton from "@/components/listen-button";
+import VerseCard from "@/components/verse-card";
 import AppShell from "@/components/app-shell";
 import {
   getBibleBook,
@@ -115,6 +117,8 @@ export default function ExplorePage() {
           </div>
         </div>
 
+        <ListenButton label="Listen to chapter" parts={loading ? [] : (result?.verses ?? []).map((v) => v.text)} />
+
         <article className="reader-scripture-content">
           {loading ? (
             <p role="status">Loading Scripture...</p>
@@ -129,7 +133,10 @@ export default function ExplorePage() {
                     <span className="reader-verse-text">{verse.text}</span>
                   </button>
                   {picked === `${key}:${verse.number}` && book && selection && (
-                    <SendVerse book={book.name} chapter={selection.chapter} verse={verse.number} translation={translation} text={verse.text} />
+                    <>
+                      <SendVerse book={book.name} chapter={selection.chapter} verse={verse.number} translation={translation} text={verse.text} />
+                      <VerseCard reference={`${book.name} ${selection.chapter}:${verse.number} (${translation})`} text={verse.text} />
+                    </>
                   )}
                 </div>
               ))}

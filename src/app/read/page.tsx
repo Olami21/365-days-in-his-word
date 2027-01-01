@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SendVerse from "@/components/send-verse";
 import { createClient } from "@/lib/supabase/client";
+import ListenButton from "@/components/listen-button";
+import VerseCard from "@/components/verse-card";
 import AppShell from "@/components/app-shell";
 
 import {
@@ -1173,6 +1175,19 @@ export default function ReadPage() {
               )}
             </article>
 
+            {selectedVerse && (
+              <div className="verse-sheet" role="region" aria-label="Selected verse">
+                <button
+                  type="button"
+                  className="verse-sheet-close"
+                  onClick={() => {
+                    setSelectedVerse(null);
+                    setShowNoteEditor(false);
+                    setShowQuestionEditor(false);
+                  }}
+                >
+                  Close ✕
+                </button>
             {selectedVerse !== null && selectedVerseData && (
               <div className="reader-selected-verse">
                 <div>
@@ -1189,6 +1204,11 @@ export default function ReadPage() {
                     translation={translation}
                     text={selectedVerseData.text}
                   />
+                  <VerseCard
+                    reference={`${passage.bookName} ${selectedVerse.chapter}:${selectedVerse.verse} (${translation})`}
+                    text={selectedVerseData.text}
+                  />
+                  <ListenButton parts={[selectedVerseData.text]} />
                 </div>
 
                 <div className="reader-verse-actions">
@@ -1411,6 +1431,8 @@ export default function ReadPage() {
                     )}
                   </>
                 )}
+              </div>
+            )}
               </div>
             )}
 

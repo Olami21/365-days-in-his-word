@@ -13,7 +13,8 @@ const STEPS = [
   ["🙏", "Prayer", "Write prayers and mark them answered. New ones are shared with your partner unless you make them private."],
   ["✍️", "Journal", "Open the menu at the top, then Journal, for SOAP notes and memory verses."],
   ["🤝", "Partner", "Tap the chat icon to invite one person. Chat, see progress, share prayers and ask questions."],
-  ["💬", "Share a verse", "While reading, tap a verse, then Send to partner."],
+  ["💬", "Tap any verse", "Add a note, listen, share it as an image or send it to your partner."],
+  ["🔍", "Search", "Find a word or reference from the menu at the top."],
   ["⚙️", "Make it yours", "Dark mode and settings are in the menu at the top. Turn on notifications on the Partner page."],
 ];
 

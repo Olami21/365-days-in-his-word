@@ -28,6 +28,7 @@ export default function HeaderMenu({ theme, onToggleTheme }: { theme: string; on
         </svg>
       </summary>
       <div className="header-menu-list">
+        <Link href="/search">Search</Link>
         <Link href="/journal">Journal</Link>
         <Link href="/settings">Settings</Link>
         <button type="button" onClick={onToggleTheme}>
