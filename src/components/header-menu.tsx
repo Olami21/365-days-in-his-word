@@ -1,5 +1,6 @@
 "use client";
 
+import ShareButton from "@/components/share-button";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
@@ -31,6 +32,7 @@ export default function HeaderMenu({ theme, onToggleTheme }: { theme: string; on
         <Link href="/search">Search</Link>
         <Link href="/journal">Journal</Link>
         <Link href="/settings">Settings</Link>
+        <ShareButton label="Invite a friend" text="I’m reading the Bible in a year with 365 Days in His Word. Join me:" path="/sign-up" />
         <button type="button" onClick={onToggleTheme}>
           {theme === "light" ? "Dark mode" : "Light mode"}
         </button>

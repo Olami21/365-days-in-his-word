@@ -15,7 +15,7 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 // Offline reading. Signed-in pages are never cached, only public files.
-const CACHE = "offline-v1";
+const CACHE = "offline-v2";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -50,5 +50,12 @@ self.addEventListener("fetch", (event) => {
           })
       )
     );
+  }
+});
+
+// The page saves the reading plan itself; serve that copy when asked.
+self.addEventListener("fetch", (event) => {
+  if (new URL(event.request.url).pathname === "/offline-plan.json") {
+    event.respondWith(caches.match("/offline-plan.json").then((hit) => hit || new Response("", { status: 404 })));
   }
 });

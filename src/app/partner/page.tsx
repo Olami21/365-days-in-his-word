@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PartnerChat from "@/components/partner-chat";
+import ShareButton from "@/components/share-button";
 import AppShell from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/client";
 
@@ -18,6 +19,12 @@ export default function PartnerPage() {
   const [text, setText] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
+
+  // An invitation link fills in the code; joining still needs a tap.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setInvite(localStorage.getItem("his-word-invite") ?? "");
+  }, []);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -68,7 +75,9 @@ export default function PartnerPage() {
               <button type="button" className="journal-save" onClick={() => void createInvite()}>
                 Get my invite code
               </button>
-              {code && <p>Send this to your partner: <strong style={{ wordBreak: "break-all" }}>{code}</strong></p>}
+              {code && (
+                <ShareButton label="Send invite link" text="Read the Bible with me. Tap to join:" path={`/invite.html?code=${code}`} />
+              )}
             </div>
             <div className="journal-card">
               <label>
@@ -78,7 +87,10 @@ export default function PartnerPage() {
               <button
                 type="button"
                 disabled={!invite.trim()}
-                onClick={() => void act(createClient().rpc("join_partner", { invite: invite.trim() }), "That code didn't work.")}
+                onClick={async () => {
+                  await act(createClient().rpc("join_partner", { invite: invite.trim() }), "That code didn't work.");
+                  localStorage.removeItem("his-word-invite");
+                }}
               >
                 Join partner
               </button>

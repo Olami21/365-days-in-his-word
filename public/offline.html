@@ -5,43 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offline reading · 365 Days</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { max-width: 42rem; margin: auto; padding: 1.25rem; font: 1.05rem/1.7 system-ui, sans-serif; background: #f2f4ef; color: #1e2a22; }
-  @media (prefers-color-scheme: dark) { body { background: #121713; color: #edf1e9; } }
-  select { font: inherit; padding: .4rem; margin-right: .5rem; }
+  :root { color-scheme: light dark; --bg: #f2f4ef; --card: #fdfefb; --ink: #1e2a22; --green: #2f5d46; --line: #dce2d6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121713; --card: #1a211c; --ink: #edf1e9; --green: #9cc5a4; --line: #2e3a31; } }
+  body { max-width: 42rem; margin: auto; padding: 1.25rem; font: 1.05rem/1.7 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  button, select { font: inherit; padding: .45rem .8rem; margin: 0 .35rem .5rem 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+  button[aria-pressed="true"] { border-color: var(--green); color: var(--green); font-weight: 600; }
+  a { color: var(--green); }
   sup { opacity: .6; margin-right: .25rem; }
+  h2, h3 { line-height: 1.3; margin-top: 2rem; }
 </style>
 </head>
 <body>
-<h1>You’re offline</h1>
-<p>You can still read the King James Version. <a href="/">Try the app again</a>.</p>
-<select id="book" aria-label="Book"></select><select id="chapter" aria-label="Chapter"></select>
-<div id="text" aria-live="polite"></div>
+<h1>365 Days, offline</h1>
+<p>Quizzes, notes and chat need internet. <a href="/">Try the app again</a>.</p>
+<nav><button id="plan-tab" type="button">My reading plan</button><button id="bible-tab" type="button">Whole Bible</button></nav>
+<section id="plan"><div id="days"></div><article id="day"></article></section>
+<section id="bible" hidden><select id="book" aria-label="Book"></select><select id="chapter" aria-label="Chapter"></select><div id="text"></div></section>
 <script>
-  const book = document.getElementById("book"), chapter = document.getElementById("chapter"), text = document.getElementById("text");
-  let books = [], chapters = {};
-  async function show() {
-    text.replaceChildren(...chapters[chapter.value].map((verse) => {
-      const p = document.createElement("p"), n = document.createElement("sup");
-      n.textContent = verse.number;
-      p.append(n, verse.text);
-      return p;
-    }));
-  }
-  async function loadBook() {
-    try {
-      chapters = (await (await fetch(`/bible/KJV/${book.value}.json`)).json()).chapters;
-      chapter.replaceChildren(...Object.keys(chapters).map((n) => new Option(`Chapter ${n}`, n)));
-      await show();
-    } catch {
-      text.textContent = "This book isn’t saved on your device yet.";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, text) => { const node = document.createElement(tag); node.textContent = text ?? ""; return node; };
+  const verses = (list) => list.map((v) => { const p = el("p"), n = el("sup", v.number); p.append(n, v.text); return p; });
+  function tab(name) {
+    for (const id of ["plan", "bible"]) {
+      $(id).hidden = id !== name;
+      $(`${id}-tab`).setAttribute("aria-pressed", id === name);
     }
   }
-  fetch("/bible/books.json").then((r) => r.json()).then((list) => {
-    books = list;
-    book.replaceChildren(...books.map((b) => new Option(b.name, b.id)));
-    book.onchange = loadBook;
-    chapter.onchange = show;
+  $("plan-tab").onclick = () => tab("plan");
+  $("bible-tab").onclick = () => tab("bible");
+  tab("plan");
+
+  function showDay(day, button) {
+    for (const b of $("days").children) b.setAttribute("aria-pressed", b === button);
+    const parts = [el("h2", day.title)];
+    for (const passage of day.passages) parts.push(el("h3", passage.title), ...verses(passage.verses));
+    parts.push(el("h3", "Overview"), el("p", day.overview), el("h3", "Context"), el("p", day.context));
+    parts.push(el("h3", "Lessons"), ...day.lessons.map((item) => el("p", `• ${item}`)));
+    parts.push(el("h3", "Memory verse"), el("p", `${day.memory.text} (${day.memory.reference})`));
+    parts.push(el("h3", "Reflect"), ...day.questions.map((item) => el("p", `• ${item}`)));
+    parts.push(el("h3", "Prayer"), el("p", day.prayer));
+    $("day").replaceChildren(...parts);
+  }
+
+  fetch("/offline-plan.json").then((r) => r.json()).then((days) => {
+    for (const day of days) {
+      const button = el("button", `Day ${day.number}`);
+      button.type = "button";
+      button.onclick = () => showDay(day, button);
+      $("days").append(button);
+    }
+    showDay(days[0], $("days").firstChild);
+  }).catch(() => $("day").replaceChildren(el("p", "No plan is saved on this device yet. Open the app while online.")));
+
+  let chapters = {};
+  const showChapter = () => $("text").replaceChildren(...verses(chapters[$("chapter").value]));
+  async function loadBook() {
+    try {
+      chapters = (await (await fetch(`/bible/KJV/${$("book").value}.json`)).json()).chapters;
+      $("chapter").replaceChildren(...Object.keys(chapters).map((n) => new Option(`Chapter ${n}`, n)));
+      showChapter();
+    } catch {
+      $("text").replaceChildren(el("p", "This book isn’t saved on your device yet."));
+    }
+  }
+  fetch("/bible/books.json").then((r) => r.json()).then((books) => {
+    $("book").replaceChildren(...books.map((b) => new Option(b.name, b.id)));
+    $("book").onchange = loadBook;
+    $("chapter").onchange = showChapter;
     loadBook();
   });
 </script>

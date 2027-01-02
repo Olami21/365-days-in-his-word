@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import DeleteAccount from "@/components/delete-account";
 import AppShell from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/client";
 import "./profile.css";
@@ -397,6 +398,7 @@ export default function ProfilePage() {
           <span>Know the Word. Grow in the Word.</span>
         </footer>
       </div>
+      <DeleteAccount />
     </AppShell>
   );
 }

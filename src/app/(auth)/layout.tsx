@@ -19,6 +19,7 @@ export default function AuthLayout({
         </a>
 
         {children}
+      <a href="/privacy" style={{ textAlign: "center", display: "block" }}>Privacy policy</a>
 
         <footer className="auth-footer">
           <span>365 Days in His Word</span>

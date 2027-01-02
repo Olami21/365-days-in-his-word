@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join me on 365 Days in His Word</title>
+<p style="font-family:system-ui;text-align:center">Opening your invitation...</p>
+<script>
+  // Kept on the device so it survives signing up.
+  const code = new URLSearchParams(location.search).get("code") || "";
+  if (/^[a-f0-9]{32}$/.test(code)) localStorage.setItem("his-word-invite", code);
+  location.replace("/partner");
+</script>

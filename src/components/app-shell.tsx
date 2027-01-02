@@ -6,6 +6,8 @@ import PartnerAlerts from "@/components/partner-alerts";
 import InstallApp from "@/components/install-app";
 import WelcomeGuide from "@/components/welcome-guide";
 import HeaderMenu from "@/components/header-menu";
+import SaveOfflinePlan from "@/components/save-offline-plan";
+import JourneyMoments from "@/components/journey-moments";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -256,6 +258,8 @@ export default function AppShell({
       <main className="app-main">
   <WelcomeGuide />
         <InstallApp />
+        <SaveOfflinePlan />
+        <JourneyMoments />
         {children}
 </main>
 

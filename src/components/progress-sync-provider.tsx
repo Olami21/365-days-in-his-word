@@ -34,6 +34,7 @@ const AUTH_ROUTES = [
   "/reset-password",
   "/auth",
   "/callback",
+  "/privacy",
 ];
 
 type ProgressSyncProviderProps = {
