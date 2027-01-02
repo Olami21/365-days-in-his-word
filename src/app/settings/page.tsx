@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from "react";
 import ComingSoon from "@/components/coming-soon";
+import ReminderSettings from "@/components/reminder-settings";
+import PrivacyControls from "@/components/privacy-controls";
 import AppShell from "@/components/app-shell";
 
 type Section =
@@ -240,12 +242,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {["privacy"].includes(activeSection) && (
-              <p className="settings-soon">
-                Coming soon. These choices are saved on this device but don’t
-                do anything yet.
-              </p>
-            )}
+            
 
             {activeSection === "appearance" && (
               <div className="settings-group">
@@ -367,69 +364,9 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {activeSection === "reminders" && (
-              <p className="settings-soon">Daily reminders are coming soon.</p>
-            )}
+            {activeSection === "reminders" && <ReminderSettings />}
+            {activeSection === "privacy" && <PrivacyControls />}
 
-            {activeSection === "privacy" && (
-              <div className="settings-group">
-                <div className="settings-group-heading">
-                  <h3>Privacy controls</h3>
-                  <p>
-                    Decide what information may be visible to others.
-                  </p>
-                </div>
-
-                <SettingRow
-                  title="Private profile"
-                  description="Keep your profile visible only to you and authorised connections."
-                >
-                  <Toggle
-                    checked={settings.privateProfile}
-                    onChange={(value) =>
-                      updateSetting("privateProfile", value)
-                    }
-                    label="Private profile"
-                  />
-                </SettingRow>
-
-                <SettingRow
-                  title="Share reading progress"
-                  description="Allow your study partner to see your reading progress."
-                >
-                  <Toggle
-                    checked={settings.shareReadingProgress}
-                    onChange={(value) =>
-                      updateSetting("shareReadingProgress", value)
-                    }
-                    label="Share reading progress"
-                  />
-                </SettingRow>
-
-                <SettingRow
-                  title="Allow partner questions"
-                  description="Allow your partner to see questions you choose to share."
-                >
-                  <Toggle
-                    checked={settings.allowPartnerQuestions}
-                    onChange={(value) =>
-                      updateSetting("allowPartnerQuestions", value)
-                    }
-                    label="Allow partner questions"
-                  />
-                </SettingRow>
-
-                <div className="settings-information">
-                  <span className="settings-info-icon">i</span>
-                  <p>
-                    Your personal notes and prayer journal are private by
-                    default. These controls are saved as local preferences
-                    for now. Actual access restrictions will be enforced
-                    through account permissions after backend integration.
-                  </p>
-                </div>
-              </div>
-            )}
 
             {activeSection === "partnership" && (
               <div className="settings-group">

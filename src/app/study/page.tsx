@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import StudyCompanion from "@/components/study-companion";
 import AppShell from "@/components/app-shell";
 
 import {
@@ -1203,6 +1204,7 @@ export default function StudyPage() {
           </section>
         )}
       </main>
+      <StudyCompanion />
     </AppShell>
   );
 }

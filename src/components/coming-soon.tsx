@@ -1,8 +1,5 @@
 const ITEMS = [
-  ["Daily reminders", "A nudge at the time you choose."],
   ["Study patterns", "Choose the order you read in."],
-  ["Privacy controls", "Decide exactly what your partner sees."],
-  ["AI study companion", "Help with questions about a passage."],
 ];
 
 export default function ComingSoon() {

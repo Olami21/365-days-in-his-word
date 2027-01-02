@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Message = { id: string; sender: string; body: string; read_at: string | null; created_at: string };
 type Prayer = { id: string; title: string; content: string; answered: boolean };
-type Stats = { passages: number; attempts: number; completed_at: string[] };
+type Stats = { hidden?: boolean; passages: number; attempts: number; completed_at: string[] };
 
 function streak(dates: string[]) {
   const days = new Set(dates.map((d) => new Date(d).toDateString()));
@@ -166,9 +166,11 @@ export default function PartnerChat({ userId, name, children }: { userId: string
         </section>
       )}
 
-      {tab === "Progress" && stats && <SharedStreak userId={userId} name={name} partnerDates={stats.completed_at} />}
+      {tab === "Progress" && stats && !stats.hidden && <SharedStreak userId={userId} name={name} partnerDates={stats.completed_at} />}
 
-      {tab === "Progress" && stats && (
+      {tab === "Progress" && stats?.hidden && <p>{name} keeps reading stats private.</p>}
+
+      {tab === "Progress" && stats && !stats.hidden && (
         <section className="journey-stats">
           <dl>
             {([["Streak", streak(stats.completed_at)], ["Days completed", stats.completed_at.length], ["Passages read", stats.passages], ["Quiz attempts", stats.attempts]] as const).map(([label, value]) => (

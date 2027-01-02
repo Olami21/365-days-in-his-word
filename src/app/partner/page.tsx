@@ -7,7 +7,7 @@ import AppShell from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/client";
 
 type Question = { id: string; author: string; question: string; answer: string | null };
-type Partner = { name: string; days_completed: number };
+type Partner = { name: string; days_completed: number | null };
 
 export default function PartnerPage() {
   const [partner, setPartner] = useState<Partner | null>(null);

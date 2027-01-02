@@ -192,3 +192,4 @@ body .verse-sheet .reader-study-editor textarea { height:96px; min-height:0; }
 .journal.delete-account { padding-top:0; }
 .delete-account summary { color:#b5473a; cursor:pointer; }
 .delete-account input { display:block; margin:6px 0 10px; padding:10px; border:1px solid var(--separator); border-radius:10px; background:var(--surface); color:var(--text-primary); }
+.journal.companion { padding-top:0; } .companion-answer { white-space:pre-wrap; }
